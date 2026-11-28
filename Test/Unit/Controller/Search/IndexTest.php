@@ -10,6 +10,7 @@ use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Controller\ResultFactory;
 use MageOS\Blog\Controller\Search\Index;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\Url\Permalink;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -23,7 +24,7 @@ final class IndexTest extends TestCase
         $request = $this->createStub(RequestInterface::class);
         $request->method('getParam')->willReturn(['x']);
         $redirect = $this->createMock(Redirect::class);
-        $redirect->expects(self::once())->method('setPath')->with('blog')->willReturnSelf();
+        $redirect->expects(self::once())->method('setPath')->with('', ['_direct' => 'blog'])->willReturnSelf();
         $resultFactory = $this->createStub(ResultFactory::class);
         $resultFactory->method('create')->willReturn($redirect);
         set_error_handler(static function (int $severity, string $message): never {
@@ -31,7 +32,7 @@ final class IndexTest extends TestCase
         }, E_WARNING | E_NOTICE);
 
         try {
-            self::assertSame($redirect, (new Index($resultFactory, $request, $config))->execute());
+            self::assertSame($redirect, (new Index($resultFactory, $request, $config, new Permalink()))->execute());
         } finally {
             restore_error_handler();
         }
