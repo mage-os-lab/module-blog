@@ -27,7 +27,7 @@ and a blog entry in the Hyvä main menu:
 composer require mage-os/module-blog-hyva
 ```
 
-See [its README](https://github.com/mage-os/module-blog-hyva) for the extra build step Hyvä
+See [its README](https://github.com/mage-os-lab/module-blog-hyva) for the extra build step Hyvä
 needs — templates work on a cache flush, styling does not.
 
 ## Enable

@@ -45,9 +45,9 @@ bin/magento module:status MageOS_Blog
 
 `Model/Config.php` defines every `XML_PATH_*` constant. Do not scatter `scopeConfig->getValue('mageos_blog/...')` calls — add a constant and (if needed) a getter here. Admin-facing definitions live in `etc/adminhtml/system.xml`, defaults in `etc/config.xml`.
 
-### Hyvä theme support is injected into the template engine
+### Hyvä support lives in a companion package
 
-`Plugin/Magento/Framework/View/TemplateEngine/Php.php` adds `$hyvaThemeDetection` to every `.phtml` dictionary via a `beforeRender` plugin. Templates under `view/frontend/templates/` can call `$hyvaThemeDetection->execute()` to branch rendering. `Api\HyvaThemeDetectionInterface` → `Model\HyvaThemeDetection` extends `Model\AbstractThemeDetection`, which walks the theme inheritance chain looking for a theme path containing the theme name. The companion Hyvä templates ship in the separate `mageos/module-blog-hyva` package (listed as a `suggest` in `composer.json`).
+This module has no Hyvä-specific code. On a Hyvä theme its templates render unstyled, because their CSS ships through Luma's LESS pipeline. `mage-os/module-blog-hyva` ([mage-os-lab/module-blog-hyva](https://github.com/mage-os-lab/module-blog-hyva), a `suggest` in `composer.json`) overrides them through Hyvä's compat-module fallback, which matches templates by path: renaming or moving a template here silently drops its Hyvä override.
 
 ### PageBuilder compatibility
 
