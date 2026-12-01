@@ -19,6 +19,13 @@ class UrlRewriteBuilder
     public const ENTITY_TYPE_TAG = 'blog_tag';
     public const ENTITY_TYPE_AUTHOR = 'blog_author';
 
+    public const ENTITY_TYPES = [
+        self::ENTITY_TYPE_POST,
+        self::ENTITY_TYPE_CATEGORY,
+        self::ENTITY_TYPE_TAG,
+        self::ENTITY_TYPE_AUTHOR,
+    ];
+
     public function __construct(
         private readonly UrlRewriteFactory $urlRewriteFactory,
         private readonly StoreManagerInterface $storeManager,

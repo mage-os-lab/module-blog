@@ -83,6 +83,10 @@ class RedirectBuilder
      * this, a post could never take a URL key another post had before, because replace() refuses
      * a request path another entity holds on the same store.
      *
+     * Redirects of every blog entity type are released, not only those of $entityType: the category,
+     * tag and author segments are configurable, so a category can move onto the segment tags were
+     * served under before, where the tags' redirects still sit.
+     *
      * @param UrlRewrite[] $newRows
      */
     public function releasePathsHeldByRedirects(string $entityType, int $entityId, array $newRows): void
@@ -95,12 +99,13 @@ class RedirectBuilder
         $release = [];
         foreach ($pathsByStore as $storeId => $paths) {
             $held = $this->urlFinder->findAllByData([
-                UrlRewrite::ENTITY_TYPE => $entityType,
+                UrlRewrite::ENTITY_TYPE => UrlRewriteBuilder::ENTITY_TYPES,
                 UrlRewrite::REQUEST_PATH => $paths,
                 UrlRewrite::STORE_ID => $storeId,
             ]);
             foreach ($held as $row) {
-                if ((int) $row->getEntityId() !== $entityId && (int) $row->getRedirectType() > 0) {
+                $isOwn = $row->getEntityType() === $entityType && (int) $row->getEntityId() === $entityId;
+                if (!$isOwn && (int) $row->getRedirectType() > 0) {
                     $release[] = (int) $row->getUrlRewriteId();
                 }
             }

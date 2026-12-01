@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Test\Unit\Plugin\Repository;
 
+use Magento\UrlRewrite\Model\Exception\UrlAlreadyExistsException;
 use Magento\UrlRewrite\Model\UrlFinderInterface;
 use Magento\UrlRewrite\Model\UrlPersistInterface;
 use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
 
 /**
  * Mimics the DbStorage semantics the plugins rely on: replace() clears only the entity/store pairs
- * it is given, deleteByData() matches every given column (scalar or list).
+ * it is given and refuses a request path another entity still holds on the store, deleteByData()
+ * matches every given column (scalar or list).
  */
 final class InMemoryUrlStorage implements UrlPersistInterface, UrlFinderInterface
 {
@@ -30,6 +32,15 @@ final class InMemoryUrlStorage implements UrlPersistInterface, UrlFinderInterfac
                 UrlRewrite::ENTITY_ID => $url->getEntityId(),
                 UrlRewrite::STORE_ID => $url->getStoreId(),
             ]);
+        }
+        foreach ($urls as $url) {
+            foreach ($this->rows as $row) {
+                if ((int) $row->getStoreId() === (int) $url->getStoreId()
+                    && $row->getRequestPath() === $url->getRequestPath()
+                ) {
+                    throw new UrlAlreadyExistsException(__('URL key for specified store already exists.'));
+                }
+            }
         }
         foreach ($urls as $url) {
             // Like the url_rewrite table, every stored row gets its own id.
