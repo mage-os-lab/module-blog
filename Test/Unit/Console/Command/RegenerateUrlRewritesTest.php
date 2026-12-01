@@ -14,7 +14,10 @@ use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Console\Command\RegenerateUrlRewrites;
+use MageOS\Blog\Model\Url\RedirectBuilder;
+use MageOS\Blog\Model\Url\StaleStoreRewriteCleaner;
 use MageOS\Blog\Model\Url\UrlRewriteBuilder;
+use MageOS\Blog\Model\Url\UrlRewriteRegenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -57,12 +60,17 @@ final class RegenerateUrlRewritesTest extends TestCase
 
         $command = new RegenerateUrlRewrites(
             $resource,
-            $this->createStub(UrlRewriteBuilder::class),
-            $this->createStub(UrlPersistInterface::class),
-            $this->createStub(PostRepositoryInterface::class),
-            $this->createStub(CategoryRepositoryInterface::class),
-            $this->createStub(TagRepositoryInterface::class),
-            $authors
+            new UrlRewriteRegenerator(
+                $resource,
+                $this->createStub(UrlRewriteBuilder::class),
+                $this->createStub(RedirectBuilder::class),
+                $this->createStub(StaleStoreRewriteCleaner::class),
+                $this->createStub(UrlPersistInterface::class),
+                $this->createStub(PostRepositoryInterface::class),
+                $this->createStub(CategoryRepositoryInterface::class),
+                $this->createStub(TagRepositoryInterface::class),
+                $authors
+            )
         );
         $output = new BufferedOutput();
         $command->run(new ArrayInput($options), $output);
