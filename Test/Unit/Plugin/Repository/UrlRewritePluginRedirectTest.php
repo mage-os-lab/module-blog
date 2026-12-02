@@ -11,7 +11,9 @@ use Magento\UrlRewrite\Service\V1\Data\UrlRewriteFactory;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Api\Data\PostInterface;
+use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
+use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Model\Config;
 use MageOS\Blog\Model\Url\Permalink;
 use MageOS\Blog\Model\Url\RedirectBuilder;
@@ -19,6 +21,7 @@ use MageOS\Blog\Model\Url\StaleStoreRewriteCleaner;
 use MageOS\Blog\Model\Url\UrlRewriteBuilder;
 use MageOS\Blog\Plugin\Repository\Category\UrlRewritePlugin as CategoryPlugin;
 use MageOS\Blog\Plugin\Repository\Post\UrlRewritePlugin as PostPlugin;
+use MageOS\Blog\Plugin\Repository\Tag\UrlRewritePlugin as TagPlugin;
 use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -118,6 +121,34 @@ final class UrlRewritePluginRedirectTest extends TestCase
         self::assertSame(['5'], $this->entityIdsServing(1, 'blog/category/news'));
     }
 
+    #[Test]
+    public function a_category_moving_onto_the_former_tag_segment_takes_the_path_a_tag_redirect_holds(): void
+    {
+        $this->saveTag(PermalinkFixture::create(), 'news');
+        $tagsMoved = [Config::XML_PATH_PERMALINK_TAG => 'onderwerp'];
+        $this->saveTag(PermalinkFixture::create($tagsMoved), 'news');
+
+        $this->saveCategory(
+            PermalinkFixture::create($tagsMoved + [Config::XML_PATH_PERMALINK_CATEGORY => 'tag']),
+            'news'
+        );
+
+        self::assertNull($this->redirect(1, 'blog/tag/news'));
+        self::assertSame(['5'], $this->entityIdsServing(1, 'blog/tag/news'));
+        self::assertSame(['9'], $this->entityIdsServing(1, 'blog/onderwerp/news'));
+    }
+
+    #[Test]
+    public function a_redirect_of_another_entity_type_on_a_path_nobody_takes_is_kept(): void
+    {
+        $this->saveTag(PermalinkFixture::create(), 'news');
+        $this->saveTag(PermalinkFixture::create([Config::XML_PATH_PERMALINK_TAG => 'onderwerp']), 'news');
+
+        $this->saveCategory(PermalinkFixture::create(), 'news');
+
+        self::assertSame('blog/onderwerp/news', $this->redirect(1, 'blog/tag/news')?->getTargetPath());
+    }
+
     private function savePost(int $id, string $urlKey): void
     {
         $post = $this->createStub(PostInterface::class);
@@ -148,6 +179,22 @@ final class UrlRewritePluginRedirectTest extends TestCase
             new StaleStoreRewriteCleaner($this->storage, $this->storage),
             new RedirectBuilder($this->storage, $factory, $this->storage),
         ))->afterSave($this->createStub(CategoryRepositoryInterface::class), $category);
+    }
+
+    private function saveTag(Permalink $permalink, string $urlKey): void
+    {
+        $tag = $this->createStub(TagInterface::class);
+        $tag->method('getTagId')->willReturn(9);
+        $tag->method('getUrlKey')->willReturn($urlKey);
+        $tag->method('getStoreIds')->willReturn([1, 2]);
+
+        $factory = new UrlRewriteFactory();
+        (new TagPlugin(
+            new UrlRewriteBuilder($factory, $this->storeManager(), $permalink),
+            $this->storage,
+            new StaleStoreRewriteCleaner($this->storage, $this->storage),
+            new RedirectBuilder($this->storage, $factory, $this->storage),
+        ))->afterSave($this->createStub(TagRepositoryInterface::class), $tag);
     }
 
     private function redirect(int $storeId, string $requestPath): ?UrlRewrite

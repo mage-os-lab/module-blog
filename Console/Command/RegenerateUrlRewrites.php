@@ -8,6 +8,7 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Console\Cli;
 use MageOS\Blog\Model\Url\UrlRewriteRegenerator;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -84,7 +85,7 @@ class RegenerateUrlRewrites extends Command
         $requested = (string) $input->getOption(self::OPTION_ENTITY);
         $known = $this->regenerator->getTypes();
         if ($requested !== self::ENTITY_ALL && !\in_array($requested, $known, true)) {
-            $output->writeln(sprintf('<error>Unknown entity type "%s".</error>', $requested));
+            $output->writeln(sprintf('<error>Unknown entity type "%s".</error>', OutputFormatter::escape($requested)));
 
             return Cli::RETURN_FAILURE;
         }
@@ -102,7 +103,7 @@ class RegenerateUrlRewrites extends Command
 
             $output->writeln(sprintf($template, $type, $storeLinks, $result['rewrites'], $result['redirects']));
             foreach ($result['errors'] as $error) {
-                $output->writeln('<error>' . $error . '</error>');
+                $output->writeln('<error>' . OutputFormatter::escape($error) . '</error>');
                 $failed = true;
             }
         }

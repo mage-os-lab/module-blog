@@ -27,7 +27,7 @@ and a blog entry in the Hyvä main menu:
 composer require mage-os/module-blog-hyva
 ```
 
-See [its README](https://github.com/mage-os/module-blog-hyva) for the extra build step Hyvä
+See [its README](https://github.com/mage-os-lab/module-blog-hyva) for the extra build step Hyvä
 needs — templates work on a cache flush, styling does not.
 
 ## Enable
@@ -78,6 +78,8 @@ By default:
 - Search: `/blog/search?q=...`
 
 The route (`blog`) and the `search`, `category`, `tag` and `author` segments are configurable per store view under **Stores → Configuration → Blog → Blog → Permalinks**, e.g. `/nieuws/categorie/{url-key}` on a Dutch store. Saving a new value in the admin rebuilds the URL rewrites of the affected pages and 301-redirects the old URLs. On a store with its own route, `/blog` and `/blog/search` redirect to the configured paths. The RSS feed stays at `/blog/rss`. `bin/magento config:set` triggers the same rebuild. A value imported with `app:config:import` (from `config.php`) does not: run `bin/magento mageos:blog:url-rewrite:regenerate` after the import. Configured segments are reserved: no post, category, tag or author can take one as its URL key.
+
+Two page types can never share a segment on a store view. The check covers every store view below the scope you save, including store views that set another segment themselves. A segment is also refused on a store view where pages of another type are still served under it. To swap two segments, save them one at a time through a temporary value: `tag` → `tmp`, then `category` → `tag`, then `tag` → `category`. The redirects left on the old segment give way to the pages that move onto it.
 
 URL rewrites are populated on save by the repository plugins in `Plugin/Repository/`, which read every path from `MageOS\Blog\Model\Url\Permalink`. When a URL key changes, the old URL 301-redirects to the new one, and keeps doing so on later saves.
 

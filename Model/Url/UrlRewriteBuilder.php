@@ -28,6 +28,13 @@ class UrlRewriteBuilder
     public const TARGET_PATH_INDEX = 'blog/index/index';
     public const TARGET_PATH_SEARCH = 'blog/search/index';
 
+    public const ENTITY_TYPES = [
+        self::ENTITY_TYPE_POST,
+        self::ENTITY_TYPE_CATEGORY,
+        self::ENTITY_TYPE_TAG,
+        self::ENTITY_TYPE_AUTHOR,
+    ];
+
     public function __construct(
         private readonly UrlRewriteFactory $urlRewriteFactory,
         private readonly StoreManagerInterface $storeManager,
