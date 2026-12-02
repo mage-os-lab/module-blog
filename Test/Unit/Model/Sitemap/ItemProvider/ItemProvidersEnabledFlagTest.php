@@ -14,7 +14,7 @@ use MageOS\Blog\Model\Config;
 use MageOS\Blog\Model\Sitemap\ItemProvider\Category;
 use MageOS\Blog\Model\Sitemap\ItemProvider\Post;
 use MageOS\Blog\Model\Sitemap\ItemProvider\Tag;
-use MageOS\Blog\Model\Url\Permalink;
+use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -60,7 +60,7 @@ final class ItemProvidersEnabledFlagTest extends TestCase
             $this->createStub(SearchCriteriaBuilder::class),
             $this->createStub(SitemapItemInterfaceFactory::class),
             $config,
-            new Permalink()
+            PermalinkFixture::create()
         );
         self::assertInstanceOf(ItemProviderInterface::class, $provider);
 

@@ -12,7 +12,7 @@ use Magento\Store\Model\StoreManagerInterface;
 use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Model\Config;
-use MageOS\Blog\Model\Url\Permalink;
+use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
 use MageOS\Blog\ViewModel\Search\Results;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -34,7 +34,7 @@ final class ResultsTest extends TestCase
             $this->createStub(Config::class),
             $this->createStub(UrlInterface::class),
             $this->createStub(AuthorRepositoryInterface::class),
-            new Permalink()
+            PermalinkFixture::create()
         );
         set_error_handler(static function (int $severity, string $message): never {
             throw new ErrorException($message, 0, $severity);

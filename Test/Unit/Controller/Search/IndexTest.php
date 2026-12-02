@@ -10,7 +10,7 @@ use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Controller\ResultFactory;
 use MageOS\Blog\Controller\Search\Index;
 use MageOS\Blog\Model\Config;
-use MageOS\Blog\Model\Url\Permalink;
+use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -32,7 +32,7 @@ final class IndexTest extends TestCase
         }, E_WARNING | E_NOTICE);
 
         try {
-            self::assertSame($redirect, (new Index($resultFactory, $request, $config, new Permalink()))->execute());
+            self::assertSame($redirect, (new Index($resultFactory, $request, $config, PermalinkFixture::create()))->execute());
         } finally {
             restore_error_handler();
         }
