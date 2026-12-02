@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0](https://github.com/mage-os-lab/module-blog/compare/v1.5.2...v1.6.0) (2026-12-02)
+
+
+### Features
+
+* **url:** configurable category, tag and author URL segments per store view ([60edabf](https://github.com/mage-os-lab/module-blog/commit/60edabf25cca3b29c22bf5a2c97dc4486a6e5618))
+
+
+### Bug Fixes
+
+* **url:** refuse permalink segments that collide on lower store views ([415e61e](https://github.com/mage-os-lab/module-blog/commit/415e61e351c9c65ce471d1d9fe80f7ddc50b12f6))
+
 ## [1.5.2](https://github.com/mage-os-lab/module-blog/compare/v1.5.1...v1.5.2) (2026-12-01)
 
 
