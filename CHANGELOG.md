@@ -4,6 +4,23 @@ All notable changes to this project are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0](https://github.com/mage-os-lab/module-blog/compare/v1.6.0...v1.7.0) (2026-12-03)
+
+
+### Features
+
+* **url:** configurable blog route and search segment per store view ([861520e](https://github.com/mage-os-lab/module-blog/commit/861520edd9e74b52ae5c92db4cd9251fc89da5e0))
+
+
+### Bug Fixes
+
+* **url:** guard blog route and page paths, resolve them in GraphQL ([256bb9a](https://github.com/mage-os-lab/module-blog/commit/256bb9aa59426757b4d61478733e6bad6a9fcc60))
+
+
+### Miscellaneous Chores
+
+* ignore the parse_url() phpcs warning in the EntityUrl plugin, as core does ([9b6fcc8](https://github.com/mage-os-lab/module-blog/commit/9b6fcc8599b3ff46d528e3b304c710061e1a6a2f))
+
 ## [1.6.0](https://github.com/mage-os-lab/module-blog/compare/v1.5.2...v1.6.0) (2026-12-02)
 
 
