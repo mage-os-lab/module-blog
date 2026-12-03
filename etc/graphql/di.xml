@@ -18,9 +18,6 @@
                 <item name="blog_category" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
                 <item name="blog_tag" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
                 <item name="blog_author" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
-                <!-- The home and search pages have no entity: the provider answers them as not supported, so route returns null like an unknown URL -->
-                <item name="blog_index" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
-                <item name="blog_search" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
             </argument>
         </arguments>
     </type>

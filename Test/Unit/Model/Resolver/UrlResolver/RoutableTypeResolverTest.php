@@ -97,6 +97,28 @@ final class RoutableTypeResolverTest extends TestCase
         self::assertSame($expected, $core->resolveType($data));
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function pageTypes(): array
+    {
+        return [
+            'home page' => ['blog_index', 'BlogIndexPage'],
+            'search page' => ['blog_search', 'BlogSearchPage'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('pageTypes')]
+    public function core_routable_resolver_resolves_the_route_plugins_page_answer(string $typeId, string $expected): void
+    {
+        // The Route plugin answers the blog home and search pages itself, with the type_id of their rows.
+        $data = ['type_id' => $typeId, 'type' => strtoupper($typeId), 'relative_url' => 'blog', 'redirect_code' => 0];
+        $core = new RoutableInterfaceTypeResolver(['blog' => new RoutableTypeResolver()]);
+
+        self::assertSame($expected, $core->resolveType($data));
+    }
+
     #[Test]
     public function other_modules_types_are_left_to_their_own_resolvers(): void
     {

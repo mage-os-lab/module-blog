@@ -395,6 +395,14 @@ input BlogAuthorUpdateInput {
     is_active: Boolean
 }
 
+type BlogIndexPage implements RoutableInterface @doc(description: "The blog home page, as the route query returns it.") {
+
+}
+
+type BlogSearchPage implements RoutableInterface @doc(description: "The blog search page, as the route query returns it. Its relative_url keeps the query string.") {
+
+}
+
 enum UrlRewriteEntityTypeEnum @doc(description: "Extended with blog entity types.") {
     BLOG_POST
     BLOG_CATEGORY

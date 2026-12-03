@@ -37,6 +37,9 @@ sizes of all nested `posts` fields in one request are added up, and the request 
 
 The four types implement core's `RoutableInterface` (`relative_url`, `redirect_code`, `type`), so
 core's `route(url:)` query returns them. Core already deprecates `urlResolver` in favour of `route`.
+The blog home and search pages have no entity, so `route` returns them as `BlogIndexPage` and
+`BlogSearchPage`, which only carry the `RoutableInterface` fields. A redirect to either page, such
+as `/blog` after the route changed, returns that page with its `redirect_code`.
 
 ### pageSize cap
 

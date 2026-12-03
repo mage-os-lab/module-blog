@@ -95,6 +95,8 @@ Mutations: `createBlogPost`, `updateBlogPost`, `deleteBlogPost` (and the equival
 
 `urlResolver(url: "/blog/my-post")` returns `{ type: BLOG_POST, id, relative_url }`. Supported types: `BLOG_POST`, `BLOG_CATEGORY`, `BLOG_TAG`, `BLOG_AUTHOR`, and `BLOG_INDEX` / `BLOG_SEARCH` (id always 0) for the home and search pages.
 
+`route(url: "/blog/my-post")` returns the page itself: a `BlogPost`, `BlogCategory`, `BlogTag` or `BlogAuthor` with its fields, or a `BlogIndexPage` / `BlogSearchPage` for the home and search pages. A redirect returns the page it leads to, with its `redirect_code`. Both queries answer a URL the caller may not read, such as a draft or any blog page while the blog is disabled, with null, like an unknown URL.
+
 Full schema: `etc/schema.graphqls`. Deprecated fields, their replacements and what 2.0 removes: [docs/graphql-upgrade.md](docs/graphql-upgrade.md).
 
 ## Upgrade notes

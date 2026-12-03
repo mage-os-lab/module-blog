@@ -436,6 +436,42 @@ final class ReadVisibilityTest extends TestCase
         self::assertNull($this->resolveUrl(EntityUrl::class, '/blog'));
     }
 
+    public function test_route_answers_the_blog_home_and_search_pages_through_core(): void
+    {
+        // Core's resolver refuses a served row with entity id 0, which is what these two pages are.
+        $this->useBlogRoute('nieuws', 'zoeken');
+
+        $home = $this->resolveUrl(Route::class, '/nieuws');
+        $search = $this->resolveUrl(Route::class, '/nieuws/zoeken?q=hello');
+
+        self::assertSame('BlogIndexPage', $this->routableType($home));
+        self::assertSame('nieuws', $home['relative_url']);
+        self::assertSame(0, $home['redirect_code']);
+        self::assertSame('BlogSearchPage', $this->routableType($search));
+        self::assertSame('nieuws/zoeken?q=hello', $search['relative_url']);
+    }
+
+    public function test_route_answers_the_redirect_from_the_old_blog_path_as_the_blog_home_page(): void
+    {
+        $this->useBlogRoute('nieuws', 'zoeken');
+
+        $result = $this->resolveUrl(Route::class, '/blog');
+
+        self::assertSame('BlogIndexPage', $this->routableType($result));
+        self::assertSame(301, $result['redirect_code']);
+        self::assertSame('nieuws', $result['relative_url']);
+    }
+
+    public function test_route_answers_the_blog_pages_like_unknown_urls_while_the_blog_is_disabled(): void
+    {
+        $this->useBlogRoute('nieuws', 'zoeken');
+        $this->setBlogEnabled(false);
+
+        self::assertNull($this->resolveUrl(Route::class, '/nieuws'));
+        self::assertNull($this->resolveUrl(Route::class, '/nieuws/zoeken'));
+        self::assertNull($this->resolveUrl(Route::class, '/blog'));
+    }
+
     public function test_route_answers_a_draft_like_an_unknown_url(): void
     {
         $this->seedPosts();

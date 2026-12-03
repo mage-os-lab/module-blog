@@ -26,6 +26,7 @@ use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
+use MageOS\Blog\Model\Resolver\UrlResolver\BlogPageLocator;
 use MageOS\Blog\Model\Resolver\UrlResolver\UrlEntityReadability;
 use MageOS\Blog\Plugin\Magento\UrlRewriteGraphQl\Model\Resolver\EntityUrl;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -358,9 +359,8 @@ final class EntityUrlTest extends TestCase
         $plugin = new EntityUrl(
             new UrlEntityReadability($this->posts, $this->categories, $this->tags, $this->authors, $this->policy),
             $this->policy,
-            $urlFinder,
+            new BlogPageLocator($urlFinder, $storeManager),
             new Uid(),
-            $storeManager,
         );
 
         return $plugin->aroundResolve(

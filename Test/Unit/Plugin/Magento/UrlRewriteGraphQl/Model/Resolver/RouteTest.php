@@ -10,6 +10,11 @@ use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
+use Magento\Framework\Serialize\Serializer\Json;
+use Magento\Store\Api\Data\StoreInterface;
+use Magento\Store\Model\StoreManagerInterface;
+use Magento\UrlRewrite\Model\UrlFinderInterface;
+use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
 use Magento\UrlRewriteGraphQl\Model\Resolver\Route as CoreRoute;
 use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
@@ -20,6 +25,7 @@ use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
+use MageOS\Blog\Model\Resolver\UrlResolver\BlogPageLocator;
 use MageOS\Blog\Model\Resolver\UrlResolver\RouteNotSupportedException;
 use MageOS\Blog\Model\Resolver\UrlResolver\UrlEntityReadability;
 use MageOS\Blog\Plugin\Magento\UrlRewriteGraphQl\Model\Resolver\Route;
@@ -39,6 +45,9 @@ final class RouteTest extends TestCase
     private AuthorRepositoryInterface $authors;
     private ReadPolicy $policy;
     private ContextInterface $context;
+
+    /** @var array<string, array{string, int}> request path => [entity type, redirect type] on store view 2 */
+    private array $rewrites = [];
 
     protected function setUp(): void
     {
@@ -249,6 +258,92 @@ final class RouteTest extends TestCase
         self::assertSame([$field, $this->context, $info, ['v'], ['url' => 'x']], $seen);
     }
 
+    #[Test]
+    public function the_blog_home_page_core_refuses_is_routed_as_that_page(): void
+    {
+        $this->rewrites['nieuws'] = ['blog_index', 0];
+        $this->policy->method('canReadBlogPage')->with($this->context)->willReturn(true);
+
+        self::assertSame(
+            ['type_id' => 'blog_index', 'type' => 'BLOG_INDEX', 'relative_url' => 'nieuws', 'redirect_code' => 0],
+            $this->around($this->refused(), null, ['url' => '/nieuws'])
+        );
+    }
+
+    #[Test]
+    public function the_blog_search_page_keeps_its_query_string(): void
+    {
+        $this->rewrites['nieuws/zoeken'] = ['blog_search', 0];
+        $this->policy->method('canReadBlogPage')->willReturn(true);
+
+        $result = $this->around($this->refused(), null, ['url' => '/nieuws/zoeken?q=hello']);
+
+        self::assertSame('blog_search', $result['type_id'] ?? null);
+        self::assertSame('BLOG_SEARCH', $result['type']);
+        self::assertSame('nieuws/zoeken?q=hello', $result['relative_url']);
+    }
+
+    #[Test]
+    public function a_blog_page_looks_like_an_unknown_url_while_the_blog_is_disabled(): void
+    {
+        $this->rewrites['nieuws'] = ['blog_index', 0];
+        $this->policy->method('canReadBlogPage')->willReturn(false);
+
+        self::assertNull($this->around($this->refused(), null, ['url' => '/nieuws']));
+    }
+
+    #[Test]
+    public function a_url_core_refuses_that_is_no_blog_page_stays_refused(): void
+    {
+        $this->rewrites['some-page'] = ['cms_page', 0];
+
+        $this->expectException(GraphQlNoSuchEntityException::class);
+
+        $this->around($this->refused(), null, ['url' => '/some-page']);
+    }
+
+    #[Test]
+    public function a_blog_page_with_an_unexpected_context_stays_refused(): void
+    {
+        $this->rewrites['nieuws'] = ['blog_index', 0];
+        $this->policy->expects(self::never())->method('canReadBlogPage');
+
+        $this->expectException(GraphQlNoSuchEntityException::class);
+
+        $this->around($this->refused(), new \stdClass(), ['url' => '/nieuws']);
+    }
+
+    #[Test]
+    public function a_redirect_to_the_blog_home_page_is_routed_as_that_page(): void
+    {
+        $this->rewrites['nieuws'] = ['blog_index', 0];
+        $this->policy->method('canReadBlogPage')->willReturn(true);
+        $redirect = ['redirect_code' => 301, 'relative_url' => 'nieuws', 'type' => null];
+
+        self::assertSame(
+            ['type_id' => 'blog_index', 'type' => 'BLOG_INDEX', 'relative_url' => 'nieuws', 'redirect_code' => 301],
+            $this->around(static fn (): array => $redirect)
+        );
+    }
+
+    #[Test]
+    public function a_redirect_to_a_blog_page_looks_like_an_unknown_url_while_the_blog_is_disabled(): void
+    {
+        $this->rewrites['nieuws'] = ['blog_index', 0];
+        $this->policy->method('canReadBlogPage')->willReturn(false);
+        $redirect = ['redirect_code' => 301, 'relative_url' => 'nieuws', 'type' => null];
+
+        self::assertNull($this->around(static fn (): array => $redirect));
+    }
+
+    #[Test]
+    public function a_redirect_elsewhere_without_a_type_passes_through_untouched(): void
+    {
+        $redirect = ['redirect_code' => 301, 'relative_url' => 'some/other/path', 'type' => null];
+
+        self::assertSame($redirect, $this->around(static fn (): array => $redirect));
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -259,15 +354,49 @@ final class RouteTest extends TestCase
 
     private function plugin(): Route
     {
+        $rewrites = $this->rewrites;
+        $urlFinder = $this->createStub(UrlFinderInterface::class);
+        $urlFinder->method('findOneByData')->willReturnCallback(
+            static function (array $data) use ($rewrites): ?UrlRewrite {
+                $row = $data[UrlRewrite::STORE_ID] === 2 ? ($rewrites[$data[UrlRewrite::REQUEST_PATH]] ?? null) : null;
+
+                return $row === null ? null : new UrlRewrite([
+                    UrlRewrite::REQUEST_PATH => $data[UrlRewrite::REQUEST_PATH],
+                    UrlRewrite::ENTITY_TYPE => $row[0],
+                    UrlRewrite::ENTITY_ID => 0,
+                    UrlRewrite::REDIRECT_TYPE => $row[1],
+                    UrlRewrite::STORE_ID => 2,
+                ], new Json());
+            }
+        );
+        $store = $this->createStub(StoreInterface::class);
+        $store->method('getId')->willReturn(2);
+        $storeManager = $this->createStub(StoreManagerInterface::class);
+        $storeManager->method('getStore')->willReturn($store);
+
         return new Route(
-            new UrlEntityReadability($this->posts, $this->categories, $this->tags, $this->authors, $this->policy)
+            new UrlEntityReadability($this->posts, $this->categories, $this->tags, $this->authors, $this->policy),
+            $this->policy,
+            new BlogPageLocator($urlFinder, $storeManager),
         );
     }
 
     /**
+     * A core resolver that refuses the URL, as core does for a served row with entity id 0.
+     */
+    private function refused(): \Closure
+    {
+        return static function (): never {
+            throw new GraphQlNoSuchEntityException(__('No such entity found with matching URL key.'));
+        };
+    }
+
+    /**
+     * @param array<string, mixed>|null $args
+     *
      * @return array<string, mixed>|null
      */
-    private function around(callable $proceed, mixed $context = null): ?array
+    private function around(callable $proceed, mixed $context = null, ?array $args = null): ?array
     {
         return $this->plugin()->aroundResolve(
             $this->createMock(CoreRoute::class),
@@ -275,6 +404,8 @@ final class RouteTest extends TestCase
             $this->createMock(Field::class),
             $context ?? $this->context,
             $this->createMock(ResolveInfo::class),
+            null,
+            $args,
         );
     }
 }

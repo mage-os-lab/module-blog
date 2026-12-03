@@ -18,6 +18,8 @@ class RoutableTypeResolver implements TypeResolverInterface
         UrlRewriteBuilder::ENTITY_TYPE_CATEGORY => 'BlogCategory',
         UrlRewriteBuilder::ENTITY_TYPE_TAG => 'BlogTag',
         UrlRewriteBuilder::ENTITY_TYPE_AUTHOR => 'BlogAuthor',
+        UrlRewriteBuilder::ENTITY_TYPE_INDEX => 'BlogIndexPage',
+        UrlRewriteBuilder::ENTITY_TYPE_SEARCH => 'BlogSearchPage',
     ];
 
     /**
