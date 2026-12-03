@@ -17,6 +17,7 @@ use MageOS\Blog\Controller\Post\View as PostViewController;
 use MageOS\Blog\Model\Breadcrumb\PostCategoryPicker;
 use MageOS\Blog\Model\Breadcrumb\TrailBuilder;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -64,6 +65,22 @@ final class BreadcrumbsTest extends TestCase
         $theme->expects(self::never())->method('addCrumb');
 
         $this->prepare($theme, 'blog_other_page', true, true);
+    }
+
+    #[Test]
+    public function an_array_valued_search_param_does_not_raise_a_conversion_warning(): void
+    {
+        $theme = $this->createMock(ThemeBreadcrumbs::class);
+        $theme->expects(self::exactly(3))->method('addCrumb');
+        set_error_handler(static function (int $severity, string $message): never {
+            throw new \ErrorException($message, 0, $severity);
+        }, E_WARNING | E_NOTICE);
+
+        try {
+            $this->prepare($theme, 'blog_search_index', true, true, null, null, ['x']);
+        } finally {
+            restore_error_handler();
+        }
     }
 
     #[Test]
@@ -121,9 +138,11 @@ final class BreadcrumbsTest extends TestCase
         bool $breadcrumbs,
         mixed $registered = null,
         ?PostCategoryPicker $picker = null,
+        mixed $searchParam = '',
     ): Breadcrumbs {
         $request = $this->createStub(Http::class);
         $request->method('getFullActionName')->willReturn($action);
+        $request->method('getParam')->willReturn($searchParam);
         $layout = $this->createStub(LayoutInterface::class);
         $layout->method('getBlock')->willReturn($themeBlock);
         $context = $this->createStub(Context::class);
@@ -162,6 +181,6 @@ final class BreadcrumbsTest extends TestCase
         $urlBuilder = $this->createStub(\Magento\Framework\UrlInterface::class);
         $urlBuilder->method('getUrl')->willReturn('https://shop.test/');
 
-        return new TrailBuilder($urlBuilder);
+        return new TrailBuilder($urlBuilder, PermalinkFixture::create());
     }
 }

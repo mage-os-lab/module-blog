@@ -201,4 +201,5 @@
             <argument name="collectionProcessor" xsi:type="object">MageOS\Blog\Model\Api\SearchCriteria\StoreScopedCollectionProcessor</argument>
         </arguments>
     </type>
+    <type name="MageOS\Blog\Model\Config\PermalinkOverrides" shared="false"/>
 </config>
