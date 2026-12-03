@@ -111,6 +111,7 @@ class EntityUrl
      */
     private function parseUrl(string $url): array
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- same parsing as core
         $parts = parse_url($url);
         if (!\is_array($parts)) {
             $parts = ['path' => $url];
