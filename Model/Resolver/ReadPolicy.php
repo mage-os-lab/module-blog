@@ -145,6 +145,14 @@ class ReadPolicy
     }
 
     /**
+     * The blog home and search pages exist exactly when the blog is enabled on the store.
+     */
+    public function canReadBlogPage(ContextInterface $context): bool
+    {
+        return $this->isEnabled();
+    }
+
+    /**
      * Author emails are not for the storefront's readers, whatever the author's own visibility.
      */
     public function canSeeAuthorEmail(ContextInterface $context): bool

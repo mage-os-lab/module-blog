@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Test\Unit\Model\Config\Backend;
 
+use Magento\Backend\App\Area\FrontNameResolver as AdminFrontNameResolver;
+use Magento\Framework\App\AreaList;
 use Magento\Framework\App\Cache\TypeListInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\Route\ConfigInterface as RouteConfig;
 use Magento\Framework\Event\ManagerInterface as EventManagerInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Model\Context;
@@ -29,6 +32,9 @@ final class PermalinkSegmentTest extends TestCase
 
     /** @var array<int, array{string, string, int}> [segment, entity type, store id] of served url_rewrite rows */
     private array $served = [];
+
+    /** @var array<int, array{string, string, int}> [field, value, store id] of paths another rewrite already holds */
+    private array $held = [];
 
     #[Test]
     public function a_segment_is_saved_lowercased_and_without_surrounding_slashes(): void
@@ -96,6 +102,54 @@ final class PermalinkSegmentTest extends TestCase
         $model->beforeSave();
 
         self::assertSame('categorie', $model->getValue());
+    }
+
+    #[Test]
+    public function the_route_cannot_take_the_front_name_of_another_module(): void
+    {
+        $this->expectException(LocalizedException::class);
+
+        $this->model('route', 'checkout')->beforeSave();
+    }
+
+    #[Test]
+    public function the_route_can_be_the_blog_front_name_itself(): void
+    {
+        $model = $this->model('route', 'Blog');
+
+        $model->beforeSave();
+
+        self::assertSame('blog', $model->getValue());
+    }
+
+    #[Test]
+    public function the_route_may_repeat_a_segment_because_it_sits_a_level_above_them(): void
+    {
+        $model = $this->model('route', 'nieuws', ['category' => 'nieuws']);
+
+        $model->beforeSave();
+
+        self::assertSame('nieuws', $model->getValue());
+    }
+
+    #[Test]
+    public function the_search_segment_cannot_equal_a_page_type_segment(): void
+    {
+        $this->expectException(LocalizedException::class);
+
+        $this->model('search', 'zoeken', ['tag' => 'zoeken'])->beforeSave();
+    }
+
+    #[Test]
+    public function a_default_segment_is_refused_when_a_store_view_moved_search_to_it(): void
+    {
+        $this->storeConfig = [2 => ['mageos_blog/permalink/search' => 'zoeken']];
+        $this->storedRows = ['stores|2|mageos_blog/permalink/search'];
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('Store view "Store 2"');
+
+        $this->model('tag', 'zoeken', [], [], 'default', 0)->beforeSave();
     }
 
     #[Test]
@@ -210,6 +264,128 @@ final class PermalinkSegmentTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string}>
+     */
+    public static function areaFrontNames(): array
+    {
+        return [
+            'rest' => ['rest'],
+            'soap' => ['soap'],
+            'graphql' => ['graphql'],
+            'custom admin path' => ['Beheer'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('areaFrontNames')]
+    public function the_route_cannot_take_the_front_name_of_another_area(string $value): void
+    {
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('the admin or of a web API');
+
+        $this->model('route', $value)->beforeSave();
+    }
+
+    #[Test]
+    public function the_default_admin_path_is_free_once_a_custom_admin_path_replaces_it(): void
+    {
+        // AreaList answers "frontend" for the admin path off the admin host; only the admin's own path counts.
+        $model = $this->model('route', 'backend');
+        $model->beforeSave();
+
+        self::assertSame('backend', $model->getValue());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function serverPaths(): array
+    {
+        return ['media' => ['media'], 'static' => ['static']];
+    }
+
+    #[Test]
+    #[DataProvider('serverPaths')]
+    public function the_route_cannot_take_a_path_the_web_server_serves(string $value): void
+    {
+        $this->expectException(LocalizedException::class);
+
+        $this->model('route', $value)->beforeSave();
+    }
+
+    #[Test]
+    public function the_route_is_refused_where_another_rewrite_already_holds_it(): void
+    {
+        // A CMS page "aktuell" on store 2.
+        $this->held = [['route', 'aktuell', 2]];
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('blog home page would move to on store view "Store 2"');
+
+        $this->model('route', 'aktuell')->beforeSave();
+    }
+
+    #[Test]
+    public function the_route_is_free_where_only_another_store_view_holds_it(): void
+    {
+        $this->held = [['route', 'aktuell', 3]];
+
+        $model = $this->model('route', 'aktuell', [], [], 'websites', 1);
+        $model->beforeSave();
+
+        self::assertSame('aktuell', $model->getValue());
+    }
+
+    #[Test]
+    public function a_default_route_skips_store_views_that_set_their_own(): void
+    {
+        $this->held = [['route', 'aktuell', 2]];
+        $this->storedRows = ['stores|2|mageos_blog/permalink/route'];
+
+        $model = $this->model('route', 'aktuell', [], [], 'default', 0);
+        $model->beforeSave();
+
+        self::assertSame('aktuell', $model->getValue());
+    }
+
+    #[Test]
+    public function the_route_a_store_view_already_uses_is_not_checked_again(): void
+    {
+        // Its own home page row holds "nieuws": that is the page itself, not another rewrite.
+        $this->storeConfig = [2 => ['mageos_blog/permalink/route' => 'nieuws']];
+        $this->held = [['route', 'nieuws', 2]];
+
+        $model = $this->model('route', 'nieuws');
+        $model->beforeSave();
+
+        self::assertSame('nieuws', $model->getValue());
+    }
+
+    #[Test]
+    public function the_search_segment_is_refused_where_a_post_already_holds_its_path(): void
+    {
+        // A post "lezen" serves <route>/lezen on store 2, where the search page would move to.
+        $this->held = [['search', 'lezen', 2]];
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('blog search page would move to on store view "Store 2"');
+
+        $this->model('search', 'lezen')->beforeSave();
+    }
+
+    #[Test]
+    public function a_page_type_segment_is_not_checked_for_a_page_at_its_own_path(): void
+    {
+        // Categories have no page at <route>/<segment>: a post with that URL key does not collide.
+        $this->held = [['search', 'lezen', 2]];
+
+        $model = $this->model('category', 'lezen');
+        $model->beforeSave();
+
+        self::assertSame('lezen', $model->getValue());
+    }
+
+    /**
      * Stores 1 and 2 are in website 1, store 3 in website 2.
      *
      * @param array<string, string> $fieldset values of the other fields posted with this one
@@ -266,6 +442,42 @@ final class PermalinkSegmentTest extends TestCase
             )))
         );
 
+        $held = $this->held;
+        $holding = static fn (string $field): \Closure => static fn (string $value, array $storeIds): array => array_values(
+            array_unique(array_map(
+                static fn (array $row): int => $row[2],
+                array_filter(
+                    $held,
+                    static fn (array $row): bool => $row[0] === $field
+                        && $row[1] === $value
+                        && \in_array($row[2], $storeIds, true)
+                )
+            ))
+        );
+        $usage->method('storesHoldingRoute')->willReturnCallback($holding('route'));
+        $usage->method('storesHoldingSearchPath')->willReturnCallback($holding('search'));
+
+        $areaList = $this->createStub(AreaList::class);
+        $areaList->method('getCodeByFrontName')->willReturnCallback(
+            static fn (string $frontName): string => match ($frontName) {
+                'rest' => 'webapi_rest',
+                'soap' => 'webapi_soap',
+                'graphql' => 'graphql',
+                default => 'frontend',
+            }
+        );
+        $adminFrontName = $this->createStub(AdminFrontNameResolver::class);
+        $adminFrontName->method('getFrontName')->willReturn('beheer');
+
+        $routeConfig = $this->createStub(RouteConfig::class);
+        $routeConfig->method('getRouteByFrontName')->willReturnCallback(
+            static fn (string $frontName): string|false => match ($frontName) {
+                'blog' => 'blog',
+                'checkout' => 'checkout',
+                default => false,
+            }
+        );
+
         $context = $this->createStub(Context::class);
         $context->method('getEventDispatcher')->willReturn($this->createStub(EventManagerInterface::class));
 
@@ -274,9 +486,12 @@ final class PermalinkSegmentTest extends TestCase
             $this->createStub(Registry::class),
             $scopeConfig,
             $this->createStub(TypeListInterface::class),
+            $routeConfig,
             $storeManager,
             $overrides,
             $usage,
+            $areaList,
+            $adminFrontName,
         );
         $model->setField($field);
         $model->setValue($value);

@@ -34,6 +34,7 @@ use MageOS\Blog\Model\Resolver\Category;
 use MageOS\Blog\Model\Resolver\Post;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
 use MageOS\Blog\Model\Resolver\Tag;
+use MageOS\Blog\Model\Url\UrlRewriteRegenerator;
 use MageOS\Blog\Test\Integration\SecondStoreTrait;
 use PHPUnit\Framework\TestCase;
 
@@ -398,6 +399,42 @@ final class ReadVisibilityTest extends TestCase
         self::assertNull($this->resolveUrl(EntityUrl::class, 'blog/author/inactive-author'));
     }
 
+    public function test_url_resolver_answers_the_blog_home_and_search_pages_through_core(): void
+    {
+        // Core's resolver refuses a served row with entity id 0, which is what these two pages are.
+        $this->useBlogRoute('nieuws', 'zoeken');
+
+        $home = $this->resolveUrl(EntityUrl::class, '/nieuws');
+        $search = $this->resolveUrl(EntityUrl::class, '/nieuws/zoeken?q=hello');
+
+        self::assertSame('BLOG_INDEX', $home['type'] ?? null);
+        self::assertSame('nieuws', $home['relative_url']);
+        self::assertSame(0, $home['redirect_code']);
+        self::assertSame('BLOG_SEARCH', $search['type'] ?? null);
+        self::assertSame('nieuws/zoeken?q=hello', $search['relative_url']);
+    }
+
+    public function test_url_resolver_types_the_redirect_from_the_old_blog_path(): void
+    {
+        $this->useBlogRoute('nieuws', 'zoeken');
+
+        $result = $this->resolveUrl(EntityUrl::class, '/blog');
+
+        self::assertSame('BLOG_INDEX', $result['type'] ?? null);
+        self::assertSame(301, $result['redirect_code']);
+        self::assertSame('nieuws', $result['relative_url']);
+    }
+
+    public function test_url_resolver_answers_the_blog_pages_like_unknown_urls_while_the_blog_is_disabled(): void
+    {
+        $this->useBlogRoute('nieuws', 'zoeken');
+        $this->setBlogEnabled(false);
+
+        self::assertNull($this->resolveUrl(EntityUrl::class, '/nieuws'));
+        self::assertNull($this->resolveUrl(EntityUrl::class, '/nieuws/zoeken'));
+        self::assertNull($this->resolveUrl(EntityUrl::class, '/blog'));
+    }
+
     public function test_route_answers_a_draft_and_a_published_post_like_an_unknown_url(): void
     {
         $this->seedPosts();
@@ -572,6 +609,21 @@ final class ReadVisibilityTest extends TestCase
         foreach ($this->objectManager->get(StoreManagerInterface::class)->getStores() as $store) {
             $config->setValue(Config::XML_PATH_ENABLED, $enabled ? '1' : '0', ScopeInterface::SCOPE_STORE, $store->getCode());
         }
+    }
+
+    /**
+     * Serves the blog under $route and $search on every store view, and writes the home and search rewrites.
+     */
+    private function useBlogRoute(string $route, string $search): void
+    {
+        $config = $this->objectManager->get(MutableScopeConfigInterface::class);
+        foreach ($this->objectManager->get(StoreManagerInterface::class)->getStores() as $store) {
+            $config->setValue(Config::XML_PATH_PERMALINK_ROUTE, $route, ScopeInterface::SCOPE_STORE, $store->getCode());
+            $config->setValue(Config::XML_PATH_PERMALINK_SEARCH, $search, ScopeInterface::SCOPE_STORE, $store->getCode());
+        }
+
+        $result = $this->objectManager->get(UrlRewriteRegenerator::class)->regenerate(UrlRewriteRegenerator::TYPE_INDEX);
+        self::assertSame([], $result['errors']);
     }
 
     /**
