@@ -41,7 +41,11 @@ jobs:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
       # Mage-OS Minimal 4.1.0 omits the package its GraphQL token context needs.
       # Remove once https://github.com/mage-os/generate-mirror-repo-js/issues/394 is fixed in the matrix.
-      extra_requirements: "spomky-labs/aes-key-wrap:^7.0"
+      # Magento 2.4.8's fixture handler fails on a missing cache tag file with 1.4.9.
+      # Remove the exclusion after https://github.com/colinmollenhour/Cm_Cache_Backend_File/issues/43 is fixed.
+      extra_requirements: |
+        spomky-labs/aes-key-wrap:^7.0
+        colinmollenhour/cache-backend-file:!=1.4.9
     secrets:
       composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
