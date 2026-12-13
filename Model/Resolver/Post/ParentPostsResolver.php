@@ -41,7 +41,7 @@ abstract class ParentPostsResolver implements ResolverInterface
         ?array $args = null,
     ): array {
         // 0 is never a real id, so a parent without one lists nothing.
-        $parentId = (int) ($value['id'] ?? 0);
+        $parentId = (int) ($value['entity_id'] ?? 0);
 
         $this->budget->spend($this->pageArguments->normalize($args ?? [])['pageSize']);
 

@@ -60,7 +60,7 @@ final class NestedPostsTest extends TestCase
         $ids = $this->seed();
 
         foreach ($this->parents($ids) as $label => [$class, $parentId]) {
-            $result = $this->resolve($class, $this->context(false), ['id' => $parentId]);
+            $result = $this->resolve($class, $this->context(false), ['entity_id' => $parentId]);
 
             self::assertEqualsCanonicalizing(['pub-store-1', 'pub-all'], array_column($result['items'], 'url_key'), $label);
             self::assertSame(2, $result['total_count'], $label);
@@ -72,7 +72,7 @@ final class NestedPostsTest extends TestCase
         $ids = $this->seed();
 
         foreach ($this->parents($ids) as $label => [$class, $parentId]) {
-            $result = $this->resolve($class, $this->context(true), ['id' => $parentId], $this->adminPolicy());
+            $result = $this->resolve($class, $this->context(true), ['entity_id' => $parentId], $this->adminPolicy());
 
             self::assertSame(4, $result['total_count'], $label);
             self::assertContains('draft', array_column($result['items'], 'url_key'), $label);
@@ -86,9 +86,9 @@ final class NestedPostsTest extends TestCase
         $result = $this->resolve(
             Category\PostsResolver::class,
             $this->context(false),
-            ['id' => $ids['cat']],
+            ['entity_id' => $ids['cat']],
             null,
-            ['filter' => ['category' => ['eq' => (string) $ids['other-cat']]]]
+            ['filter' => ['category' => ['eq' => base64_encode('blogcategory/' . $ids['other-cat'])]]]
         );
 
         self::assertSame([], $result['items']);
@@ -102,7 +102,7 @@ final class NestedPostsTest extends TestCase
         $result = $this->resolve(
             Tag\PostsResolver::class,
             $this->context(false),
-            ['id' => $ids['tag']],
+            ['entity_id' => $ids['tag']],
             null,
             ['filter' => ['status' => ['eq' => (string) BlogPostStatus::Draft->value]]]
         );
@@ -115,7 +115,7 @@ final class NestedPostsTest extends TestCase
         $ids = $this->seed();
         $this->setBlogEnabled(false);
 
-        $result = $this->resolve(Author\PostsResolver::class, $this->context(false), ['id' => $ids['author']]);
+        $result = $this->resolve(Author\PostsResolver::class, $this->context(false), ['entity_id' => $ids['author']]);
 
         self::assertSame(0, $result['total_count']);
     }
@@ -124,7 +124,7 @@ final class NestedPostsTest extends TestCase
     {
         $ids = $this->seed();
 
-        $result = $this->resolve(Category\PostsResolver::class, $this->context(false), ['id' => $ids['cat']], null, ['pageSize' => 100000]);
+        $result = $this->resolve(Category\PostsResolver::class, $this->context(false), ['entity_id' => $ids['cat']], null, ['pageSize' => 100000]);
 
         self::assertSame(100, $result['page_info']['page_size']);
     }

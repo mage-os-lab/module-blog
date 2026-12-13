@@ -15,8 +15,8 @@ use MageOS\Blog\Model\Resolver\Mapper\PostMapper;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
 use MageOS\Blog\Model\Resolver\RelationFilterGuard;
 use MageOS\Blog\Model\Resolver\SearchCriteria\FilterBuilder;
-use MageOS\Blog\Model\Resolver\SearchCriteria\FilterKeyNormalizer;
 use MageOS\Blog\Model\Resolver\SearchCriteria\PageArguments;
+use MageOS\Blog\Model\Resolver\UidCodec;
 
 class ListResolver implements ResolverInterface
 {
@@ -24,33 +24,17 @@ class ListResolver implements ResolverInterface
         'id' => 'post_id',
         'title' => 'title',
         'url_key' => 'url_key',
-        'author_id' => 'author_id',
-        'status' => 'status',
-        'category_id' => PostInterface::CATEGORY_IDS,
-        'tag_id' => PostInterface::TAG_IDS,
-        'publish_date' => 'publish_date',
-        'store_id' => PostInterface::STORE_IDS,
-    ];
-
-    /** Unsuffixed filter key => the legacy `*_id` key it is the same filter as. */
-    private const FILTER_KEY_ALIASES = [
         'author' => 'author_id',
-        'category' => 'category_id',
-        'tag' => 'tag_id',
-        'store' => 'store_id',
-    ];
-
-    /** Filter keys that name another blog entity the caller may not be allowed to read. */
-    private const RELATION_FILTERS = [
-        'author_id' => RelationFilterGuard::KIND_AUTHOR,
-        'category_id' => RelationFilterGuard::KIND_CATEGORY,
-        'tag_id' => RelationFilterGuard::KIND_TAG,
+        'status' => 'status',
+        'category' => PostInterface::CATEGORY_IDS,
+        'tag' => PostInterface::TAG_IDS,
+        'publish_date' => 'publish_date',
+        'store' => PostInterface::STORE_IDS,
     ];
 
     private const SORT_FIELD_MAP = [
         'publish_date' => 'publish_date',
         'title' => 'title',
-        'views_count' => 'views_count',
         'reading_time' => 'reading_time',
         'id' => 'post_id',
     ];
@@ -62,7 +46,6 @@ class ListResolver implements ResolverInterface
         private readonly ReadPolicy $readPolicy,
         private readonly PageArguments $pageArguments,
         private readonly LinkHydrator $linkHydrator,
-        private readonly FilterKeyNormalizer $filterKeyNormalizer,
         private readonly RelationFilterGuard $relationFilterGuard,
     ) {
     }
@@ -95,11 +78,15 @@ class ListResolver implements ResolverInterface
      */
     public function listForParent(ContextInterface $context, array $args, array $parentFilter): array
     {
-        $filter = isset($args['filter']) && \is_array($args['filter']) ? $args['filter'] : null;
-        if ($filter !== null) {
-            $filter = $this->filterKeyNormalizer->normalize($filter, self::FILTER_KEY_ALIASES);
-            $filter = $this->relationFilterGuard->restrict($context, $filter, self::RELATION_FILTERS);
-        }
+        $required = $this->readPolicy->postListFilters($context);
+        $filter = isset($args['filter']) && \is_array($args['filter'])
+            ? $this->relationFilterGuard->restrict(
+                $context,
+                $args['filter'],
+                UidCodec::POST,
+                $required[PostInterface::STORE_IDS] ?? null,
+            )
+            : null;
         $sort = isset($args['sort']) && \is_array($args['sort']) ? $args['sort'] : null;
         ['pageSize' => $pageSize, 'currentPage' => $currentPage] = $this->pageArguments->normalize($args);
 
@@ -109,7 +96,7 @@ class ListResolver implements ResolverInterface
             $pageSize,
             $currentPage,
             self::FILTER_FIELD_MAP + self::SORT_FIELD_MAP,
-            array_merge($this->readPolicy->postListFilters($context), $parentFilter),
+            array_merge($required, $parentFilter),
         );
 
         $results = $this->postRepository->getList($searchCriteria);
@@ -117,7 +104,7 @@ class ListResolver implements ResolverInterface
 
         // After the read policy filtered the page, so links are only loaded for what the caller may see.
         $entities = $results->getItems();
-        $this->linkHydrator->hydratePosts($entities);
+        $this->linkHydrator->hydratePostRelations($entities);
 
         $items = array_map(
             fn ($entity) => $this->postMapper->toArray($entity),

@@ -11,16 +11,22 @@ use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use MageOS\Blog\Api\CategoryRepositoryInterface;
+use MageOS\Blog\Api\Management\CategoryManagementInterface;
+use MageOS\Blog\Model\CategoryFactory;
 use MageOS\Blog\Model\Resolver\AdminAuthorization;
 use MageOS\Blog\Model\Resolver\Mapper\CategoryMapper;
+use MageOS\Blog\Model\Resolver\MutationInput;
+use MageOS\Blog\Model\Resolver\UidCodec;
 
 class UpdateResolver implements ResolverInterface
 {
     public function __construct(
-        private readonly CategoryRepositoryInterface $categoryRepository,
+        private readonly CategoryManagementInterface $management,
         private readonly CategoryMapper $categoryMapper,
+        private readonly CategoryFactory $factory,
+        private readonly MutationInput $mutationInput,
         private readonly AdminAuthorization $adminAuthorization,
+        private readonly UidCodec $uidCodec,
     ) {
     }
 
@@ -38,61 +44,17 @@ class UpdateResolver implements ResolverInterface
     ): array {
         $this->adminAuthorization->assertAuthorized($context, 'MageOS_Blog::category');
 
-        if (!isset($args['id'])) {
-            throw new GraphQlInputException(__('Missing "id" argument.'));
-        }
+        $id = $this->uidCodec->requireId(UidCodec::CATEGORY, (string) ($args['id'] ?? ''));
         $input = $args['input'] ?? null;
         if (!\is_array($input)) {
             throw new GraphQlInputException(__('Missing "input" argument.'));
         }
 
+        $entity = $this->factory->create(['data' => $this->mutationInput->map($input)]);
         try {
-            $category = $this->categoryRepository->getById((int) $args['id']);
+            $saved = $this->management->update($id, $entity);
         } catch (NoSuchEntityException $e) {
-            throw new GraphQlNoSuchEntityException(__($e->getMessage()), $e);
-        }
-
-        if (\array_key_exists('url_key', $input)) {
-            $category->setUrlKey((string) $input['url_key']);
-        }
-        if (\array_key_exists('title', $input)) {
-            $category->setTitle((string) $input['title']);
-        }
-        if (\array_key_exists('description', $input)) {
-            $category->setDescription($input['description'] === null ? null : (string) $input['description']);
-        }
-        if (\array_key_exists('parent_id', $input)) {
-            $category->setParentId($input['parent_id'] === null ? null : (int) $input['parent_id']);
-        }
-        if (\array_key_exists('position', $input) && $input['position'] !== null) {
-            $category->setPosition((int) $input['position']);
-        }
-        if (\array_key_exists('meta_title', $input)) {
-            $category->setMetaTitle($input['meta_title'] === null ? null : (string) $input['meta_title']);
-        }
-        if (\array_key_exists('meta_description', $input)) {
-            $category->setMetaDescription(
-                $input['meta_description'] === null ? null : (string) $input['meta_description'],
-            );
-        }
-        if (\array_key_exists('meta_keywords', $input)) {
-            $category->setMetaKeywords($input['meta_keywords'] === null ? null : (string) $input['meta_keywords']);
-        }
-        if (\array_key_exists('include_in_menu', $input) && $input['include_in_menu'] !== null) {
-            $category->setIncludeInMenu((bool) $input['include_in_menu']);
-        }
-        if (\array_key_exists('include_in_sidebar', $input) && $input['include_in_sidebar'] !== null) {
-            $category->setIncludeInSidebar((bool) $input['include_in_sidebar']);
-        }
-        if (\array_key_exists('is_active', $input) && $input['is_active'] !== null) {
-            $category->setIsActive((bool) $input['is_active']);
-        }
-        if (\array_key_exists('store_ids', $input) && \is_array($input['store_ids'])) {
-            $category->setStoreIds(array_map('intval', $input['store_ids']));
-        }
-
-        try {
-            $saved = $this->categoryRepository->save($category);
+            throw new GraphQlNoSuchEntityException(__('The requested blog category was not found.'), $e);
         } catch (LocalizedException $e) {
             throw new GraphQlInputException(__($e->getMessage()), $e);
         }

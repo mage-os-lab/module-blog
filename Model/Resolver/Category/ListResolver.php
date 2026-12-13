@@ -9,13 +9,12 @@ use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\Data\CategoryInterface;
-use MageOS\Blog\Model\Link\LinkHydrator;
 use MageOS\Blog\Model\Resolver\Mapper\CategoryMapper;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
 use MageOS\Blog\Model\Resolver\RelationFilterGuard;
 use MageOS\Blog\Model\Resolver\SearchCriteria\FilterBuilder;
-use MageOS\Blog\Model\Resolver\SearchCriteria\FilterKeyNormalizer;
 use MageOS\Blog\Model\Resolver\SearchCriteria\PageArguments;
+use MageOS\Blog\Model\Resolver\UidCodec;
 
 class ListResolver implements ResolverInterface
 {
@@ -23,21 +22,10 @@ class ListResolver implements ResolverInterface
         'id' => 'category_id',
         'title' => 'title',
         'url_key' => 'url_key',
-        'parent_id' => 'parent_id',
+        'parent' => 'parent_id',
         'is_active' => 'is_active',
         'include_in_menu' => 'include_in_menu',
-        'store_id' => CategoryInterface::STORE_IDS,
-    ];
-
-    /** Unsuffixed filter key => the legacy `*_id` key it is the same filter as. */
-    private const FILTER_KEY_ALIASES = [
-        'store' => 'store_id',
-        'parent' => 'parent_id',
-    ];
-
-    /** Filter keys that name another blog entity the caller may not be allowed to read. */
-    private const RELATION_FILTERS = [
-        'parent_id' => RelationFilterGuard::KIND_CATEGORY,
+        'store' => CategoryInterface::STORE_IDS,
     ];
 
     private const SORT_FIELD_MAP = [
@@ -52,8 +40,6 @@ class ListResolver implements ResolverInterface
         private readonly CategoryMapper $categoryMapper,
         private readonly ReadPolicy $readPolicy,
         private readonly PageArguments $pageArguments,
-        private readonly LinkHydrator $linkHydrator,
-        private readonly FilterKeyNormalizer $filterKeyNormalizer,
         private readonly RelationFilterGuard $relationFilterGuard,
     ) {
     }
@@ -71,11 +57,15 @@ class ListResolver implements ResolverInterface
         ?array $args = null,
     ): array {
         $args ??= [];
-        $filter = isset($args['filter']) && \is_array($args['filter']) ? $args['filter'] : null;
-        if ($filter !== null) {
-            $filter = $this->filterKeyNormalizer->normalize($filter, self::FILTER_KEY_ALIASES);
-            $filter = $this->relationFilterGuard->restrict($context, $filter, self::RELATION_FILTERS);
-        }
+        $required = $this->readPolicy->categoryListFilters($context);
+        $filter = isset($args['filter']) && \is_array($args['filter'])
+            ? $this->relationFilterGuard->restrict(
+                $context,
+                $args['filter'],
+                UidCodec::CATEGORY,
+                $required[CategoryInterface::STORE_IDS] ?? null,
+            )
+            : null;
         $sort = isset($args['sort']) && \is_array($args['sort']) ? $args['sort'] : null;
         ['pageSize' => $pageSize, 'currentPage' => $currentPage] = $this->pageArguments->normalize($args);
 
@@ -85,19 +75,15 @@ class ListResolver implements ResolverInterface
             $pageSize,
             $currentPage,
             self::FILTER_FIELD_MAP + self::SORT_FIELD_MAP,
-            $this->readPolicy->categoryListFilters($context),
+            $required,
         );
 
         $results = $this->categoryRepository->getList($searchCriteria);
         $total = $results->getTotalCount();
 
-        // After the read policy filtered the page, so links are only loaded for what the caller may see.
-        $entities = $results->getItems();
-        $this->linkHydrator->hydrateCategories($entities);
-
         $items = array_map(
             fn ($entity) => $this->categoryMapper->toArray($entity),
-            $entities,
+            $results->getItems(),
         );
 
         return [

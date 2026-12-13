@@ -10,8 +10,10 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Model\Resolver\Mapper\AuthorMapper;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
+use MageOS\Blog\Model\Resolver\RelationFilterGuard;
 use MageOS\Blog\Model\Resolver\SearchCriteria\FilterBuilder;
 use MageOS\Blog\Model\Resolver\SearchCriteria\PageArguments;
+use MageOS\Blog\Model\Resolver\UidCodec;
 
 class ListResolver implements ResolverInterface
 {
@@ -33,6 +35,7 @@ class ListResolver implements ResolverInterface
         private readonly AuthorMapper $authorMapper,
         private readonly ReadPolicy $readPolicy,
         private readonly PageArguments $pageArguments,
+        private readonly RelationFilterGuard $relationFilterGuard,
     ) {
     }
 
@@ -49,7 +52,10 @@ class ListResolver implements ResolverInterface
         ?array $args = null,
     ): array {
         $args ??= [];
-        $filter = isset($args['filter']) && \is_array($args['filter']) ? $args['filter'] : null;
+        $required = $this->readPolicy->authorListFilters($context);
+        $filter = isset($args['filter']) && \is_array($args['filter'])
+            ? $this->relationFilterGuard->restrict($context, $args['filter'], UidCodec::AUTHOR)
+            : null;
         $sort = isset($args['sort']) && \is_array($args['sort']) ? $args['sort'] : null;
         ['pageSize' => $pageSize, 'currentPage' => $currentPage] = $this->pageArguments->normalize($args);
 
@@ -59,7 +65,7 @@ class ListResolver implements ResolverInterface
             $pageSize,
             $currentPage,
             self::FILTER_FIELD_MAP + self::SORT_FIELD_MAP,
-            $this->readPolicy->authorListFilters($context),
+            $required,
         );
 
         $results = $this->authorRepository->getList($searchCriteria);

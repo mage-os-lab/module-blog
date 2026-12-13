@@ -9,17 +9,19 @@ use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use MageOS\Blog\Api\CategoryRepositoryInterface;
+use MageOS\Blog\Api\Management\CategoryManagementInterface;
 use MageOS\Blog\Model\CategoryFactory;
 use MageOS\Blog\Model\Resolver\AdminAuthorization;
 use MageOS\Blog\Model\Resolver\Mapper\CategoryMapper;
+use MageOS\Blog\Model\Resolver\MutationInput;
 
 class CreateResolver implements ResolverInterface
 {
     public function __construct(
-        private readonly CategoryFactory $categoryFactory,
-        private readonly CategoryRepositoryInterface $categoryRepository,
+        private readonly CategoryManagementInterface $management,
         private readonly CategoryMapper $categoryMapper,
+        private readonly CategoryFactory $factory,
+        private readonly MutationInput $mutationInput,
         private readonly AdminAuthorization $adminAuthorization,
     ) {
     }
@@ -43,49 +45,9 @@ class CreateResolver implements ResolverInterface
             throw new GraphQlInputException(__('Missing "input" argument.'));
         }
 
-        $category = $this->categoryFactory->create();
-
-        if (\array_key_exists('url_key', $input)) {
-            $category->setUrlKey((string) $input['url_key']);
-        }
-        if (\array_key_exists('title', $input)) {
-            $category->setTitle((string) $input['title']);
-        }
-        if (\array_key_exists('description', $input)) {
-            $category->setDescription($input['description'] === null ? null : (string) $input['description']);
-        }
-        if (\array_key_exists('parent_id', $input)) {
-            $category->setParentId($input['parent_id'] === null ? null : (int) $input['parent_id']);
-        }
-        if (\array_key_exists('position', $input) && $input['position'] !== null) {
-            $category->setPosition((int) $input['position']);
-        }
-        if (\array_key_exists('meta_title', $input)) {
-            $category->setMetaTitle($input['meta_title'] === null ? null : (string) $input['meta_title']);
-        }
-        if (\array_key_exists('meta_description', $input)) {
-            $category->setMetaDescription(
-                $input['meta_description'] === null ? null : (string) $input['meta_description'],
-            );
-        }
-        if (\array_key_exists('meta_keywords', $input)) {
-            $category->setMetaKeywords($input['meta_keywords'] === null ? null : (string) $input['meta_keywords']);
-        }
-        if (\array_key_exists('include_in_menu', $input) && $input['include_in_menu'] !== null) {
-            $category->setIncludeInMenu((bool) $input['include_in_menu']);
-        }
-        if (\array_key_exists('include_in_sidebar', $input) && $input['include_in_sidebar'] !== null) {
-            $category->setIncludeInSidebar((bool) $input['include_in_sidebar']);
-        }
-        if (\array_key_exists('is_active', $input) && $input['is_active'] !== null) {
-            $category->setIsActive((bool) $input['is_active']);
-        }
-        if (\array_key_exists('store_ids', $input) && \is_array($input['store_ids'])) {
-            $category->setStoreIds(array_map('intval', $input['store_ids']));
-        }
-
+        $entity = $this->factory->create(['data' => $this->mutationInput->map($input)]);
         try {
-            $saved = $this->categoryRepository->save($category);
+            $saved = $this->management->create($entity);
         } catch (LocalizedException $e) {
             throw new GraphQlInputException(__($e->getMessage()), $e);
         }

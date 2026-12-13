@@ -8,11 +8,9 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
-use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\Store\Model\StoreManagerInterface;
-use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Model\Resolver\Mapper\PostMapper;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
@@ -41,59 +39,31 @@ class DetailResolver implements ResolverInterface
         ?array $value = null,
         ?array $args = null,
     ): array {
-        $args ??= [];
-        $hasId = isset($args['id']);
-        $hasUid = isset($args['uid']) && $args['uid'] !== '';
+        $hasId = isset($args['id']) && $args['id'] !== '';
         $hasLookup = isset($args['url_key']) && $args['url_key'] !== '';
-
-        if ((int) $hasId + (int) $hasUid + (int) $hasLookup !== 1) {
-            throw new GraphQlInputException(__('Exactly one of "id", "uid" or "url_key" must be specified.'));
-        }
-
-        $storeId = (int) $this->storeManager->getStore()->getId();
-
-        if ($hasUid) {
-            $post = $this->findByUid($context, (string) $args['uid']);
-
-            return $this->postMapper->toArray($post);
+        if ($hasId === $hasLookup) {
+            throw new GraphQlInputException(__('Exactly one of "id" or "url_key" must be specified.'));
         }
 
         try {
-            $post = $hasId
-                ? $this->postRepository->getById((int) $args['id'])
-                : $this->postRepository->getByUrlKey((string) $args['url_key'], $storeId);
-
-            if (!$this->readPolicy->canReadPost($context, $post)) {
-                // Fail like a missing post, so a hidden one can't be told apart from one that doesn't exist.
-                throw $hasId
-                    ? NoSuchEntityException::singleField('postId', (int) $args['id'])
-                    : NoSuchEntityException::doubleField('urlKey', (string) $args['url_key'], 'storeId', $storeId);
+            if ($hasId) {
+                $id = $this->uidCodec->decode(UidCodec::POST, (string) $args['id']);
+                $post = $id === null ? null : $this->postRepository->getById($id);
+            } else {
+                $post = $this->postRepository->getByUrlKey(
+                    (string) $args['url_key'],
+                    (int) $this->storeManager->getStore()->getId(),
+                );
             }
-        } catch (NoSuchEntityException $e) {
-            throw new GraphQlNoSuchEntityException(__($e->getMessage()), $e);
-        }
-
-        return $this->postMapper->toArray($post);
-    }
-
-    /**
-     * A malformed uid, an unknown one and a hidden entity all fail with the same message, with one fixed
-     * message that does not even echo the uid, so a uid can't be used to probe for entities.
-     */
-    private function findByUid(ContextInterface $context, string $uid): PostInterface
-    {
-        $id = $this->uidCodec->decode($uid);
-
-        try {
-            $post = $id === null ? null : $this->postRepository->getById($id);
         } catch (NoSuchEntityException) {
             $post = null;
         }
 
+        // Give malformed, missing and unreadable entities the same response.
         if ($post === null || !$this->readPolicy->canReadPost($context, $post)) {
             throw new GraphQlNoSuchEntityException(__('The requested blog post was not found.'));
         }
 
-        return $post;
+        return $this->postMapper->toArray($post);
     }
 }

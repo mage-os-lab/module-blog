@@ -9,17 +9,19 @@ use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use MageOS\Blog\Api\AuthorRepositoryInterface;
+use MageOS\Blog\Api\Management\AuthorManagementInterface;
 use MageOS\Blog\Model\AuthorFactory;
 use MageOS\Blog\Model\Resolver\AdminAuthorization;
 use MageOS\Blog\Model\Resolver\Mapper\AuthorMapper;
+use MageOS\Blog\Model\Resolver\MutationInput;
 
 class CreateResolver implements ResolverInterface
 {
     public function __construct(
-        private readonly AuthorFactory $authorFactory,
-        private readonly AuthorRepositoryInterface $authorRepository,
+        private readonly AuthorManagementInterface $management,
         private readonly AuthorMapper $authorMapper,
+        private readonly AuthorFactory $factory,
+        private readonly MutationInput $mutationInput,
         private readonly AdminAuthorization $adminAuthorization,
     ) {
     }
@@ -43,38 +45,9 @@ class CreateResolver implements ResolverInterface
             throw new GraphQlInputException(__('Missing "input" argument.'));
         }
 
-        $author = $this->authorFactory->create();
-
-        if (\array_key_exists('slug', $input)) {
-            $author->setSlug((string) $input['slug']);
-        }
-        if (\array_key_exists('name', $input)) {
-            $author->setName((string) $input['name']);
-        }
-        if (\array_key_exists('bio', $input)) {
-            $author->setBio($input['bio'] === null ? null : (string) $input['bio']);
-        }
-        if (\array_key_exists('avatar', $input)) {
-            $author->setAvatar($input['avatar'] === null ? null : (string) $input['avatar']);
-        }
-        if (\array_key_exists('email', $input)) {
-            $author->setEmail($input['email'] === null ? null : (string) $input['email']);
-        }
-        if (\array_key_exists('twitter', $input)) {
-            $author->setTwitter($input['twitter'] === null ? null : (string) $input['twitter']);
-        }
-        if (\array_key_exists('linkedin', $input)) {
-            $author->setLinkedin($input['linkedin'] === null ? null : (string) $input['linkedin']);
-        }
-        if (\array_key_exists('website', $input)) {
-            $author->setWebsite($input['website'] === null ? null : (string) $input['website']);
-        }
-        if (\array_key_exists('is_active', $input) && $input['is_active'] !== null) {
-            $author->setIsActive((bool) $input['is_active']);
-        }
-
+        $entity = $this->factory->create(['data' => $this->mutationInput->map($input)]);
         try {
-            $saved = $this->authorRepository->save($author);
+            $saved = $this->management->create($entity);
         } catch (LocalizedException $e) {
             throw new GraphQlInputException(__($e->getMessage()), $e);
         }

@@ -33,21 +33,7 @@ final class DetailResolverTest extends TestCase
         $result = $this->resolver($repository, readable: true)
             ->resolve($this->field(), $this->context(), $this->info(), null, ['slug' => 'jane']);
 
-        self::assertSame(['id' => 7], $result);
-    }
-
-    #[Test]
-    public function a_hidden_author_fails_exactly_like_a_missing_one_by_id(): void
-    {
-        $hidden = $this->createMock(AuthorRepositoryInterface::class);
-        $hidden->method('getById')->willReturn($this->createMock(AuthorInterface::class));
-        $missing = $this->createMock(AuthorRepositoryInterface::class);
-        $missing->method('getById')->willThrowException(NoSuchEntityException::singleField('authorId', 7));
-
-        self::assertSame(
-            $this->messageOf($this->resolver($missing, readable: true), ['id' => 7]),
-            $this->messageOf($this->resolver($hidden, readable: false), ['id' => 7]),
-        );
+        self::assertSame(['id' => $this->uid(7)], $result);
     }
 
     #[Test]
@@ -65,26 +51,26 @@ final class DetailResolverTest extends TestCase
     }
 
     #[Test]
-    public function it_returns_a_author_the_caller_may_read_by_uid(): void
+    public function it_returns_an_author_the_caller_may_read_by_opaque_id(): void
     {
         $repository = $this->createMock(AuthorRepositoryInterface::class);
         $repository->method('getById')->with(7)->willReturn($this->createMock(AuthorInterface::class));
 
         $result = $this->resolver($repository, readable: true)
-            ->resolve($this->field(), $this->context(), $this->info(), null, ['uid' => $this->uid(7)]);
+            ->resolve($this->field(), $this->context(), $this->info(), null, ['id' => $this->uid(7)]);
 
-        self::assertSame(['id' => 7], $result);
+        self::assertSame(['id' => $this->uid(7)], $result);
     }
 
     #[Test]
-    public function a_hidden_author_fails_exactly_like_a_missing_one_by_uid(): void
+    public function a_hidden_author_fails_exactly_like_a_missing_one_by_opaque_id(): void
     {
         $hidden = $this->createMock(AuthorRepositoryInterface::class);
         $hidden->method('getById')->willReturn($this->createMock(AuthorInterface::class));
         $missing = $this->createMock(AuthorRepositoryInterface::class);
         $missing->method('getById')->willThrowException(NoSuchEntityException::singleField('id', 7));
 
-        $args = ['uid' => $this->uid(7)];
+        $args = ['id' => $this->uid(7)];
 
         self::assertSame(
             $this->messageOf($this->resolver($missing, readable: true), $args),
@@ -93,7 +79,7 @@ final class DetailResolverTest extends TestCase
     }
 
     #[Test]
-    public function a_hidden_author_is_never_mapped_by_uid(): void
+    public function a_hidden_author_is_never_mapped_by_opaque_id(): void
     {
         $repository = $this->createMock(AuthorRepositoryInterface::class);
         $repository->method('getById')->willReturn($this->createMock(AuthorInterface::class));
@@ -101,7 +87,7 @@ final class DetailResolverTest extends TestCase
 
         $this->expectException(GraphQlNoSuchEntityException::class);
 
-        $resolver->resolve($this->field(), $this->context(), $this->info(), null, ['uid' => $this->uid(7)]);
+        $resolver->resolve($this->field(), $this->context(), $this->info(), null, ['id' => $this->uid(7)]);
     }
 
     #[Test]
@@ -114,8 +100,8 @@ final class DetailResolverTest extends TestCase
         $untouched->expects(self::never())->method('getById');
 
         self::assertSame(
-            $this->messageOf($this->resolver($missing, readable: true), ['uid' => $this->uid(99)]),
-            $this->messageOf($this->resolver($untouched, readable: true), ['uid' => $uid]),
+            $this->messageOf($this->resolver($missing, readable: true), ['id' => $this->uid(99)]),
+            $this->messageOf($this->resolver($untouched, readable: true), ['id' => $uid]),
         );
     }
 
@@ -133,7 +119,7 @@ final class DetailResolverTest extends TestCase
 
     #[Test]
     #[DataProvider('bad_argument_combinations')]
-    public function it_demands_exactly_one_of_id_uid_and_slug(array $args): void
+    public function it_demands_exactly_one_of_id_and_slug(array $args): void
     {
         $repository = $this->createMock(AuthorRepositoryInterface::class);
         $repository->expects(self::never())->method('getById');
@@ -151,17 +137,15 @@ final class DetailResolverTest extends TestCase
     {
         return [
             'none' => [[]],
-            'empty uid alone' => [['uid' => '']],
-            'id and uid' => [['id' => 7, 'uid' => 'Nw==']],
-            'uid and slug' => [['uid' => 'Nw==', 'slug' => 'x']],
-            'id and slug' => [['id' => 7, 'slug' => 'x']],
-            'all three' => [['id' => 7, 'uid' => 'Nw==', 'slug' => 'x']],
+            'empty id alone' => [['id' => '']],
+            'empty slug alone' => [['slug' => '']],
+            'both' => [['id' => base64_encode('blogauthor/7'), 'slug' => 'x']],
         ];
     }
 
     private function uid(int $id): string
     {
-        return (new UidCodec(new Uid()))->encode($id);
+        return (new UidCodec(new Uid()))->encode(UidCodec::AUTHOR, $id);
     }
 
     /**
@@ -184,7 +168,7 @@ final class DetailResolverTest extends TestCase
         if ($neverMap) {
             $mapper->expects(self::never())->method('toArray');
         } else {
-            $mapper->method('toArray')->willReturn(['id' => 7]);
+            $mapper->method('toArray')->willReturn(['id' => $this->uid(7)]);
         }
         $policy = $this->createMock(ReadPolicy::class);
         $policy->method('canReadAuthor')->willReturn($readable);

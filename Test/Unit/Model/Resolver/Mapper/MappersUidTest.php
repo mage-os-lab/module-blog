@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 final class MappersUidTest extends TestCase
 {
     #[Test]
-    public function the_post_mapper_adds_a_uid_next_to_the_id(): void
+    public function the_post_mapper_returns_a_typed_id(): void
     {
         $post = $this->createMock(PostInterface::class);
         $post->method('getPostId')->willReturn(42);
@@ -32,12 +32,13 @@ final class MappersUidTest extends TestCase
 
         $result = (new PostMapper($this->codec()))->toArray($post);
 
-        self::assertSame(42, $result['id']);
-        self::assertSame('NDI=', $result['uid']);
+        self::assertSame(base64_encode('blogpost/42'), $result['id']);
+        self::assertArrayNotHasKey('uid', $result);
+        self::assertArrayNotHasKey('store_ids', $result);
     }
 
     #[Test]
-    public function the_category_mapper_adds_a_uid_next_to_the_id(): void
+    public function the_category_mapper_returns_a_typed_id(): void
     {
         $category = $this->createMock(CategoryInterface::class);
         $category->method('getCategoryId')->willReturn(42);
@@ -45,12 +46,13 @@ final class MappersUidTest extends TestCase
 
         $result = (new CategoryMapper($this->codec()))->toArray($category);
 
-        self::assertSame(42, $result['id']);
-        self::assertSame('NDI=', $result['uid']);
+        self::assertSame(base64_encode('blogcategory/42'), $result['id']);
+        self::assertArrayNotHasKey('uid', $result);
+        self::assertArrayNotHasKey('store_ids', $result);
     }
 
     #[Test]
-    public function the_tag_mapper_adds_a_uid_next_to_the_id(): void
+    public function the_tag_mapper_returns_a_typed_id(): void
     {
         $tag = $this->createMock(TagInterface::class);
         $tag->method('getTagId')->willReturn(42);
@@ -58,20 +60,22 @@ final class MappersUidTest extends TestCase
 
         $result = (new TagMapper($this->codec()))->toArray($tag);
 
-        self::assertSame(42, $result['id']);
-        self::assertSame('NDI=', $result['uid']);
+        self::assertSame(base64_encode('blogtag/42'), $result['id']);
+        self::assertArrayNotHasKey('uid', $result);
+        self::assertArrayNotHasKey('store_ids', $result);
     }
 
     #[Test]
-    public function the_author_mapper_adds_a_uid_next_to_the_id(): void
+    public function the_author_mapper_returns_a_typed_id(): void
     {
         $author = $this->createMock(AuthorInterface::class);
         $author->method('getAuthorId')->willReturn(42);
 
         $result = (new AuthorMapper($this->codec()))->toArray($author);
 
-        self::assertSame(42, $result['id']);
-        self::assertSame('NDI=', $result['uid']);
+        self::assertSame(base64_encode('blogauthor/42'), $result['id']);
+        self::assertArrayNotHasKey('uid', $result);
+        self::assertArrayNotHasKey('store_ids', $result);
     }
 
     private function codec(): UidCodec

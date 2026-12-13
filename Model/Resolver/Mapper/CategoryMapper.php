@@ -19,8 +19,8 @@ class CategoryMapper
     public function toArray(CategoryInterface $cat): array
     {
         return [
-            'id' => $cat->getCategoryId(),
-            'uid' => $this->uidCodec->encode((int) $cat->getCategoryId()),
+            'entity_id' => $cat->getCategoryId(),
+            'id' => $this->uidCodec->encode(UidCodec::CATEGORY, (int) $cat->getCategoryId()),
             'url_key' => $cat->getUrlKey(),
             'title' => $cat->getTitle(),
             'description' => $cat->getDescription(),
@@ -32,7 +32,6 @@ class CategoryMapper
             'include_in_menu' => $cat->getIncludeInMenu(),
             'include_in_sidebar' => $cat->getIncludeInSidebar(),
             'is_active' => $cat->getIsActive(),
-            'store_ids' => $cat->getStoreIds(),
         ];
     }
 }

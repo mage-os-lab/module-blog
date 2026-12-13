@@ -29,29 +29,16 @@ final class DetailResolverTest extends TestCase
     private const STORE_ID = 3;
 
     #[Test]
-    public function it_returns_a_tag_the_caller_may_read(): void
+    public function it_returns_a_tag_the_caller_may_read_by_url_key_in_the_current_store(): void
     {
         $repository = $this->createMock(TagRepositoryInterface::class);
-        $repository->method('getById')->with(7)->willReturn($this->createMock(TagInterface::class));
+        $repository->expects(self::once())->method('getByUrlKey')->with('example', self::STORE_ID)
+            ->willReturn($this->createStub(TagInterface::class));
 
         $result = $this->resolver($repository, readable: true)
-            ->resolve($this->field(), $this->context(), $this->info(), null, ['id' => 7]);
+            ->resolve($this->field(), $this->context(), $this->info(), null, ['url_key' => 'example']);
 
-        self::assertSame(['id' => 7], $result);
-    }
-
-    #[Test]
-    public function a_hidden_tag_fails_exactly_like_a_missing_one_by_id(): void
-    {
-        $hidden = $this->createMock(TagRepositoryInterface::class);
-        $hidden->method('getById')->willReturn($this->createMock(TagInterface::class));
-        $missing = $this->createMock(TagRepositoryInterface::class);
-        $missing->method('getById')->willThrowException(NoSuchEntityException::singleField('tagId', 7));
-
-        self::assertSame(
-            $this->messageOf($this->resolver($missing, readable: true), ['id' => 7]),
-            $this->messageOf($this->resolver($hidden, readable: false), ['id' => 7]),
-        );
+        self::assertSame(['id' => $this->uid(7)], $result);
     }
 
     #[Test]
@@ -71,26 +58,26 @@ final class DetailResolverTest extends TestCase
     }
 
     #[Test]
-    public function it_returns_a_tag_the_caller_may_read_by_uid(): void
+    public function it_returns_a_tag_the_caller_may_read_by_opaque_id(): void
     {
         $repository = $this->createMock(TagRepositoryInterface::class);
         $repository->method('getById')->with(7)->willReturn($this->createMock(TagInterface::class));
 
         $result = $this->resolver($repository, readable: true)
-            ->resolve($this->field(), $this->context(), $this->info(), null, ['uid' => $this->uid(7)]);
+            ->resolve($this->field(), $this->context(), $this->info(), null, ['id' => $this->uid(7)]);
 
-        self::assertSame(['id' => 7], $result);
+        self::assertSame(['id' => $this->uid(7)], $result);
     }
 
     #[Test]
-    public function a_hidden_tag_fails_exactly_like_a_missing_one_by_uid(): void
+    public function a_hidden_tag_fails_exactly_like_a_missing_one_by_opaque_id(): void
     {
         $hidden = $this->createMock(TagRepositoryInterface::class);
         $hidden->method('getById')->willReturn($this->createMock(TagInterface::class));
         $missing = $this->createMock(TagRepositoryInterface::class);
         $missing->method('getById')->willThrowException(NoSuchEntityException::singleField('id', 7));
 
-        $args = ['uid' => $this->uid(7)];
+        $args = ['id' => $this->uid(7)];
 
         self::assertSame(
             $this->messageOf($this->resolver($missing, readable: true), $args),
@@ -99,7 +86,7 @@ final class DetailResolverTest extends TestCase
     }
 
     #[Test]
-    public function a_hidden_tag_is_never_mapped_by_uid(): void
+    public function a_hidden_tag_is_never_mapped_by_opaque_id(): void
     {
         $repository = $this->createMock(TagRepositoryInterface::class);
         $repository->method('getById')->willReturn($this->createMock(TagInterface::class));
@@ -107,7 +94,7 @@ final class DetailResolverTest extends TestCase
 
         $this->expectException(GraphQlNoSuchEntityException::class);
 
-        $resolver->resolve($this->field(), $this->context(), $this->info(), null, ['uid' => $this->uid(7)]);
+        $resolver->resolve($this->field(), $this->context(), $this->info(), null, ['id' => $this->uid(7)]);
     }
 
     #[Test]
@@ -120,8 +107,8 @@ final class DetailResolverTest extends TestCase
         $untouched->expects(self::never())->method('getById');
 
         self::assertSame(
-            $this->messageOf($this->resolver($missing, readable: true), ['uid' => $this->uid(99)]),
-            $this->messageOf($this->resolver($untouched, readable: true), ['uid' => $uid]),
+            $this->messageOf($this->resolver($missing, readable: true), ['id' => $this->uid(99)]),
+            $this->messageOf($this->resolver($untouched, readable: true), ['id' => $uid]),
         );
     }
 
@@ -139,7 +126,7 @@ final class DetailResolverTest extends TestCase
 
     #[Test]
     #[DataProvider('bad_argument_combinations')]
-    public function it_demands_exactly_one_of_id_uid_and_url_key(array $args): void
+    public function it_demands_exactly_one_of_id_and_url_key(array $args): void
     {
         $repository = $this->createMock(TagRepositoryInterface::class);
         $repository->expects(self::never())->method('getById');
@@ -157,17 +144,15 @@ final class DetailResolverTest extends TestCase
     {
         return [
             'none' => [[]],
-            'empty uid alone' => [['uid' => '']],
-            'id and uid' => [['id' => 7, 'uid' => 'Nw==']],
-            'uid and url_key' => [['uid' => 'Nw==', 'url_key' => 'x']],
-            'id and url_key' => [['id' => 7, 'url_key' => 'x']],
-            'all three' => [['id' => 7, 'uid' => 'Nw==', 'url_key' => 'x']],
+            'empty id alone' => [['id' => '']],
+            'empty url_key alone' => [['url_key' => '']],
+            'both' => [['id' => base64_encode('blogtag/7'), 'url_key' => 'x']],
         ];
     }
 
     private function uid(int $id): string
     {
-        return (new UidCodec(new Uid()))->encode($id);
+        return (new UidCodec(new Uid()))->encode(UidCodec::TAG, $id);
     }
 
     /**
@@ -194,7 +179,7 @@ final class DetailResolverTest extends TestCase
         if ($neverMap) {
             $mapper->expects(self::never())->method('toArray');
         } else {
-            $mapper->method('toArray')->willReturn(['id' => 7]);
+            $mapper->method('toArray')->willReturn(['id' => $this->uid(7)]);
         }
         $policy = $this->createMock(ReadPolicy::class);
         $policy->method('canReadTag')->willReturn($readable);

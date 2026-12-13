@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Test\Integration\Model\Resolver;
 
+use Magento\Authorization\Model\UserContextInterface;
 use Magento\Framework\App\Config\MutableScopeConfigInterface;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\GraphQl\Query\Fields;
 use Magento\Framework\GraphQl\Query\QueryProcessor;
 use Magento\Framework\GraphQl\Schema\SchemaGeneratorInterface;
@@ -19,6 +21,8 @@ use MageOS\Blog\Api\Data\PostInterfaceFactory;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Model\BlogPostStatus;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\Resolver\AdminAuthorization;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -75,7 +79,7 @@ final class GraphQlQueryTest extends TestCase
         self::assertNull($data['urlResolver']);
     }
 
-    public function test_zero_in_a_parent_filter_includes_only_real_roots_and_the_requested_children(): void
+    public function test_include_root_in_a_parent_filter_includes_only_real_roots_and_the_requested_children(): void
     {
         $root = $this->category('root-a');
         $this->category('root-b');
@@ -83,11 +87,11 @@ final class GraphQlQueryTest extends TestCase
         $this->category('child-of-inactive', $this->category('inactive', null, false));
 
         $data = $this->query(<<<'GRAPHQL'
-            query Tree($parent: String!) {
-                roots: blogCategories(filter: {parent: {eq: "0"}}) { total_count items { url_key } }
-                mixed: blogCategories(filter: {parent_id: {in: ["0", $parent]}}) { total_count items { url_key } }
+            query Tree($parent: ID!) {
+                roots: blogCategories(filter: {parent: {include_root: true}}) { total_count items { url_key } }
+                mixed: blogCategories(filter: {parent: {include_root: true, in: [$parent]}}) { total_count items { url_key } }
             }
-            GRAPHQL, ['parent' => (string) $root]);
+            GRAPHQL, ['parent' => base64_encode('blogcategory/' . $root)]);
 
         self::assertSame(2, $data['roots']['total_count']);
         self::assertEqualsCanonicalizing(['root-a', 'root-b'], array_column($data['roots']['items'], 'url_key'));
@@ -104,11 +108,11 @@ final class GraphQlQueryTest extends TestCase
 
         $data = $this->query(<<<'GRAPHQL'
             query Archive($range: FilterRangeTypeInput!) {
-                blogPosts(filter: {publish_date: $range}) { total_count items { uid url_key } }
+                blogPosts(filter: {publish_date: $range}) { total_count items { id url_key } }
                 route(url: "blog/category/journal") {
                     __typename
                     ... on BlogCategory {
-                        posts(filter: {publish_date: $range}) { total_count items { uid url_key } }
+                        posts(filter: {publish_date: $range}) { total_count items { id url_key } }
                     }
                 }
             }
@@ -133,7 +137,7 @@ final class GraphQlQueryTest extends TestCase
                 blogPosts(filter: $filter) { items { url_key } }
                 blogCategory(url_key: "first") { posts(filter: $filter) { items { url_key } } }
             }
-            GRAPHQL, ['filter' => ['category' => ['eq' => (string) $first, 'in' => [(string) $second]]]]);
+            GRAPHQL, ['filter' => ['category' => ['eq' => base64_encode('blogcategory/' . $first), 'in' => [base64_encode('blogcategory/' . $second)]]]]);
 
         self::assertEqualsCanonicalizing(['one', 'two'], array_column($data['blogPosts']['items'], 'url_key'));
         self::assertSame(['one'], array_column($data['blogCategory']['posts']['items'], 'url_key'));
@@ -145,18 +149,21 @@ final class GraphQlQueryTest extends TestCase
         $this->post('global-post', $id);
 
         $data = $this->query(<<<'GRAPHQL'
-            query Posts($invalid: String!) {
+            query Posts($invalid: ID!, $store: String!) {
                 emptyStores: blogPosts(filter: {store: {in: []}}) { total_count }
-                badStore: blogPosts(filter: {store_id: {eq: "bad"}}) { total_count }
+                badStore: blogPosts(filter: {store: {eq: "missing-store"}}) { total_count }
                 badCategory: blogPosts(filter: {category: {eq: $invalid}}) { total_count }
-                allStores: blogPosts(filter: {store: {eq: "0"}}) { total_count }
+                currentStore: blogPosts(filter: {store: {eq: $store}}) { total_count }
             }
-            GRAPHQL, ['invalid' => $id . '.5']);
+            GRAPHQL, [
+                'invalid' => $id . '.5',
+                'store' => $this->objectManager->get(StoreManagerInterface::class)->getStore()->getCode(),
+            ]);
 
         self::assertSame(0, $data['emptyStores']['total_count']);
         self::assertSame(0, $data['badStore']['total_count']);
         self::assertSame(0, $data['badCategory']['total_count']);
-        self::assertSame(1, $data['allStores']['total_count']);
+        self::assertSame(1, $data['currentStore']['total_count']);
     }
 
     public function test_a_nested_list_over_budget_preserves_the_other_results(): void
@@ -182,6 +189,104 @@ final class GraphQlQueryTest extends TestCase
         self::assertNull($items[10]['posts']);
     }
 
+    public function test_typed_ids_round_trip_across_route_detail_and_nested_filters(): void
+    {
+        $category = $this->category('round-trip');
+        $post = $this->post('round-trip-post', $category);
+        $postId = base64_encode('blogpost/' . $post);
+        $categoryId = base64_encode('blogcategory/' . $category);
+        $data = $this->query(<<<'GRAPHQL'
+            query Read($post: ID!, $category: ID!) {
+                route(url: "blog/round-trip-post") { ... on BlogPost { id categories { id } } }
+                urlResolver(url: "blog/round-trip-post") { id entity_uid }
+                blogPost(id: $post) { id }
+                blogCategory(id: $category) {
+                    posts(filter: {id: {eq: $post}, category: {in: [$category]}}) { items { id } }
+                }
+                wrongType: blogPosts(filter: {id: {eq: $category}}) { total_count }
+                raw: blogPosts(filter: {id: {in: ["1", "MQ=="]}}) { total_count }
+            }
+            GRAPHQL, ['post' => $postId, 'category' => $categoryId]);
+
+        self::assertSame($categoryId, $data['route']['categories'][0]['id']);
+        self::assertSame($postId, $data['route']['id']);
+        self::assertSame($postId, $data['urlResolver']['entity_uid']);
+        self::assertNull($data['urlResolver']['id']);
+        self::assertSame($postId, $data['blogPost']['id']);
+        self::assertSame([['id' => $postId]], $data['blogCategory']['posts']['items']);
+        self::assertSame(0, $data['wrongType']['total_count']);
+        self::assertSame(0, $data['raw']['total_count']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function removedFields(): iterable
+    {
+        foreach (['uid', 'author_id', 'category_ids', 'tag_ids', 'store_ids', 'views_count'] as $name) {
+            yield $name => ['{blogPosts{items{' . $name . '}}}'];
+        }
+        yield 'category parent' => ['{blogCategories{items{parent_id}}}'];
+        yield 'category stores' => ['{blogCategories{items{store_ids}}}'];
+        yield 'tag stores' => ['{blogTags{items{store_ids}}}'];
+        yield 'legacy filter' => ['{blogPosts(filter:{category_id:{eq:"1"}}){total_count}}'];
+        yield 'uid argument' => ['{blogPost(uid:"MQ=="){id}}'];
+    }
+
+    #[DataProvider('removedFields')]
+    public function test_legacy_fields_and_filter_keys_are_absent_from_the_merged_schema(string $query): void
+    {
+        $result = $this->execute($query);
+        self::assertNotEmpty($result['errors']);
+        self::assertArrayNotHasKey('data', $result);
+    }
+
+    public function test_admin_mutations_use_typed_ids_and_preserve_links_on_partial_updates(): void
+    {
+        $category = $this->category('existing-category');
+        $post = $this->post('existing-post', $category);
+        $postId = base64_encode('blogpost/' . $post);
+        $categoryId = base64_encode('blogcategory/' . $category);
+        $query = <<<'GRAPHQL'
+            mutation Edit($post: ID!, $category: ID!, $store: ID!) {
+                created: createBlogPost(input: {
+                    title: "New entry", status: PUBLISHED, categories: [$category], stores: [$store]
+                }) { id categories { id } }
+                updated: updateBlogPost(id: $post, input: {title: "Updated"}) { id title categories { id } }
+                mismatch: deleteBlogPost(id: $category)
+                wrongRelation: updateBlogPost(id: $post, input: {tags: [$category]}) { id }
+                cleared: updateBlogPost(id: $post, input: {categories: []}) { categories { id } }
+                removed: deleteBlogPost(id: $post)
+            }
+            GRAPHQL;
+        $result = $this->execute($query, [
+            'post' => $postId,
+            'category' => $categoryId,
+            'store' => $this->objectManager->get(StoreManagerInterface::class)->getStore()->getCode(),
+        ], true);
+        $data = $result['data'];
+        self::assertSame([['mismatch'], ['wrongRelation']], array_column($result['errors'], 'path'));
+        self::assertSame('graphql-input', $result['errors'][0]['extensions']['category']);
+        self::assertSame('graphql-input', $result['errors'][1]['extensions']['category']);
+        self::assertStringStartsWith('blogpost/', base64_decode($data['created']['id'], true));
+        self::assertSame([['id' => $categoryId]], $data['created']['categories']);
+        self::assertSame(['id' => $postId, 'title' => 'Updated', 'categories' => [['id' => $categoryId]]], $data['updated']);
+        self::assertSame([], $data['cleared']['categories']);
+        self::assertTrue($data['removed']);
+    }
+
+    public function test_admin_granted_only_post_access_cannot_manage_categories(): void
+    {
+        $result = $this->execute('mutation {createBlogCategory(input: {title: "Forbidden"}) {id}}', [], true);
+        self::assertSame('graphql-authorization', $result['errors'][0]['extensions']['category']);
+    }
+
+    public function test_guest_cannot_write_even_with_an_invalid_id(): void
+    {
+        $result = $this->execute('mutation {deleteBlogPost(id: "1")}');
+        self::assertSame('graphql-authorization', $result['errors'][0]['extensions']['category']);
+    }
+
     private function enableBlog(bool $enabled): void
     {
         $store = $this->objectManager->get(StoreManagerInterface::class)->getStore();
@@ -201,12 +306,13 @@ final class GraphQlQueryTest extends TestCase
         return (int) $this->objectManager->get(CategoryRepositoryInterface::class)->save($category)->getCategoryId();
     }
 
-    private function post(string $key, int $category, string $date = '2022-01-01'): void
+    private function post(string $key, int $category, string $date = '2022-01-01'): int
     {
         $post = $this->objectManager->get(PostInterfaceFactory::class)->create();
         $post->setTitle($key)->setUrlKey($key)->setCategoryIds([$category])->setStoreIds([0])
             ->setStatus(BlogPostStatus::Published->value)->setPublishDate($date . ' 00:00:00');
-        $this->objectManager->get(PostRepositoryInterface::class)->save($post);
+
+        return (int) $this->objectManager->get(PostRepositoryInterface::class)->save($post)->getPostId();
     }
 
     /**
@@ -225,14 +331,24 @@ final class GraphQlQueryTest extends TestCase
      * @param array<string, mixed> $variables
      * @return array<string, mixed>
      */
-    private function execute(string $query, array $variables = []): array
+    private function execute(string $query, array $variables = [], bool $admin = false): array
     {
+        $user = null;
+        if ($admin) {
+            $acl = $this->createStub(AuthorizationInterface::class);
+            $acl->method('isAllowed')->willReturnCallback(static fn (string $resource): bool => $resource === 'MageOS_Blog::post');
+            Bootstrap::getObjectManager()->addSharedInstance(new AdminAuthorization($acl), AdminAuthorization::class);
+            $user = $this->createStub(UserContextInterface::class);
+            $user->method('getUserType')->willReturn(UserContextInterface::USER_TYPE_ADMIN);
+            $user->method('getUserId')->willReturn(1);
+        }
+
         $this->objectManager->get(Fields::class)->setQuery($query, $variables);
 
         return $this->objectManager->get(QueryProcessor::class)->process(
             $this->objectManager->get(SchemaGeneratorInterface::class)->generate(),
             $query,
-            $this->objectManager->get(ContextFactoryInterface::class)->create(),
+            $this->objectManager->get(ContextFactoryInterface::class)->create($user),
             $variables,
         );
     }

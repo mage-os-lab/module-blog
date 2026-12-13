@@ -9,7 +9,6 @@ use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
-use MageOS\Blog\Model\Resolver\Category\ParentIdResolver;
 use MageOS\Blog\Model\Resolver\Category\ParentResolver;
 use MageOS\Blog\Model\Resolver\Mapper\CategoryMapper;
 use MageOS\Blog\Model\Resolver\Post\NestedEntityLoader;
@@ -71,47 +70,6 @@ final class ParentResolversTest extends TestCase
         $resolver = new ParentResolver($this->loader($repository), $this->createMock(CategoryMapper::class), $this->createMock(ReadPolicy::class));
 
         self::assertNull($resolver->resolve($this->field(), $this->context(), $this->info(), ['parent_id' => 0]));
-        self::assertNull($resolver->resolve($this->field(), $this->context(), $this->info(), ['parent_id' => null]));
-    }
-
-    #[Test]
-    public function the_parent_id_is_returned_when_the_caller_may_read_the_parent(): void
-    {
-        $result = (new ParentIdResolver($this->loader($this->repositoryReturning($this->createMock(CategoryInterface::class))), $this->policy(true)))
-            ->resolve($this->field(), $this->context(), $this->info(), ['parent_id' => '7']);
-
-        self::assertSame(7, $result);
-    }
-
-    #[Test]
-    public function the_parent_id_is_null_when_the_parent_is_hidden(): void
-    {
-        $result = (new ParentIdResolver($this->loader($this->repositoryReturning($this->createMock(CategoryInterface::class))), $this->policy(false)))
-            ->resolve($this->field(), $this->context(), $this->info(), ['parent_id' => 7]);
-
-        self::assertNull($result);
-    }
-
-    #[Test]
-    public function the_parent_id_is_null_when_the_parent_is_missing(): void
-    {
-        $repository = $this->createMock(CategoryRepositoryInterface::class);
-        $repository->method('getById')->willThrowException(NoSuchEntityException::singleField('categoryId', 7));
-
-        $result = (new ParentIdResolver($this->loader($repository), $this->createMock(ReadPolicy::class)))
-            ->resolve($this->field(), $this->context(), $this->info(), ['parent_id' => 7]);
-
-        self::assertNull($result);
-    }
-
-    #[Test]
-    public function the_parent_id_of_a_top_level_category_is_kept_as_it_was(): void
-    {
-        $repository = $this->createMock(CategoryRepositoryInterface::class);
-        $repository->expects(self::never())->method('getById');
-        $resolver = new ParentIdResolver($this->loader($repository), $this->createMock(ReadPolicy::class));
-
-        self::assertSame(0, $resolver->resolve($this->field(), $this->context(), $this->info(), ['parent_id' => 0]));
         self::assertNull($resolver->resolve($this->field(), $this->context(), $this->info(), ['parent_id' => null]));
     }
 
