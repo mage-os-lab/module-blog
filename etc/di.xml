@@ -1,6 +1,12 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- GraphQL validates mutations even when no module contributes a request type extractor. -->
+    <type name="Magento\GraphQl\Model\Backpressure\CompositeRequestTypeExtractor">
+        <arguments>
+            <argument name="extractors" xsi:type="array"/>
+        </arguments>
+    </type>
     <!-- The URL resolver requires this map even without the catalog and CMS URL rewrite modules. -->
     <type name="Magento\UrlRewriteGraphQl\Model\Resolver\UrlRewrite\UrlResolverIdentity">
         <arguments>

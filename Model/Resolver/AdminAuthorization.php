@@ -35,26 +35,23 @@ class AdminAuthorization
         }
     }
 
-    /**
-     * Core's GraphQL context reports the authenticated caller's type; the extension attribute is
-     * kept for contexts that carry the flag instead.
-     */
     private function isAdmin(ContextInterface $context): bool
     {
-        if (method_exists($context, 'getUserType')
-            && $context->getUserType() === UserContextInterface::USER_TYPE_ADMIN
-        ) {
-            return true;
+        $type = method_exists($context, 'getUserType') ? $context->getUserType() : null;
+        if ($type !== null) {
+            return $type === UserContextInterface::USER_TYPE_ADMIN;
         }
 
         if (!method_exists($context, 'getExtensionAttributes')) {
             return false;
         }
 
-        $extensionAttributes = $context->getExtensionAttributes();
+        $attributes = $context->getExtensionAttributes();
+        if (!\is_object($attributes)) {
+            return false;
+        }
 
-        return \is_object($extensionAttributes)
-            && method_exists($extensionAttributes, 'getIsAdmin')
-            && (bool) $extensionAttributes->getIsAdmin();
+        return (method_exists($attributes, 'getIsBlogAdmin') && $attributes->getIsBlogAdmin() === true)
+            || (method_exists($attributes, 'getIsAdmin') && (bool) $attributes->getIsAdmin());
     }
 }

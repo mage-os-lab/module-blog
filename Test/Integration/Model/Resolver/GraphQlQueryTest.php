@@ -279,12 +279,14 @@ final class GraphQlQueryTest extends TestCase
     {
         $result = $this->execute('mutation {createBlogCategory(input: {title: "Forbidden"}) {id}}', [], true);
         self::assertSame('graphql-authorization', $result['errors'][0]['extensions']['category']);
+        self::assertSame('Not authorized to access MageOS_Blog::category.', $result['errors'][0]['message']);
     }
 
     public function test_guest_cannot_write_even_with_an_invalid_id(): void
     {
         $result = $this->execute('mutation {deleteBlogPost(id: "1")}');
         self::assertSame('graphql-authorization', $result['errors'][0]['extensions']['category']);
+        self::assertSame('Admin authentication required.', $result['errors'][0]['message']);
     }
 
     private function enableBlog(bool $enabled): void
