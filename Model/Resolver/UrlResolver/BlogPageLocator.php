@@ -7,10 +7,11 @@ namespace MageOS\Blog\Model\Resolver\UrlResolver;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\UrlRewrite\Model\UrlFinderInterface;
 use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
+use MageOS\Blog\Model\Url\Permalink;
 use MageOS\Blog\Model\Url\UrlRewriteBuilder;
 
 /**
- * Finds the url_rewrite rows of the blog home and search pages for the urlResolver and route plugins.
+ * Finds the blog home and search pages for the urlResolver and route plugins.
  *
  * These pages have no entity, so their rows carry entity id 0. Core refuses a served row like that
  * with GraphQlNoSuchEntityException, and answers a redirect to one without a type, so the plugins
@@ -34,7 +35,7 @@ class BlogPageLocator
      *
      * @return array{string, string} request path and query string
      */
-    public function parseUrl(string $url): array
+    private function parseUrl(string $url): array
     {
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- same parsing as core
         $parts = parse_url($url);
@@ -49,15 +50,39 @@ class BlogPageLocator
         return [$path, (string) ($parts['query'] ?? '')];
     }
 
-    /**
-     * The blog home or search page row at $path on the caller's store view, if there is one.
-     */
-    public function findPage(string $path): ?UrlRewrite
+    private function findRewrite(string $path): ?UrlRewrite
     {
-        $rewrite = $this->urlFinder->findOneByData([
+        return $this->urlFinder->findOneByData([
             UrlRewrite::REQUEST_PATH => $path,
             UrlRewrite::STORE_ID => (int) $this->storeManager->getStore()->getId(),
         ]);
+    }
+
+    /**
+     * Before the first permalink rebuild the standard router serves these two paths directly.
+     * Only fall back on a core miss, and never take over a path owned by another rewrite.
+     *
+     * @return array{string, string}|null entity type and relative URL
+     */
+    public function findNativePage(string $url): ?array
+    {
+        [$path, $query] = $this->parseUrl($url);
+        $path = rtrim($path, '/');
+        $type = match ($path) {
+            Permalink::ROUTE => UrlRewriteBuilder::ENTITY_TYPE_INDEX,
+            Permalink::ROUTE . '/' . Permalink::SEGMENT_SEARCH => UrlRewriteBuilder::ENTITY_TYPE_SEARCH,
+            default => null,
+        };
+        if ($type === null || $this->findRewrite($path) !== null) {
+            return null;
+        }
+
+        return [$type, $query !== '' ? $path . '?' . $query : $path];
+    }
+
+    private function findPage(string $path): ?UrlRewrite
+    {
+        $rewrite = $this->findRewrite($path);
 
         return $rewrite !== null && \in_array($rewrite->getEntityType(), self::PAGE_TYPES, true)
             ? $rewrite
@@ -67,7 +92,7 @@ class BlogPageLocator
     /**
      * The blog page served at $url, a URL core refused for its entity id 0, with its relative URL.
      *
-     * @return array{UrlRewrite, string}|null the page row and the path, with the query string kept
+     * @return array{string, string}|null entity type and relative URL
      */
     public function findServedPage(string $url): ?array
     {
@@ -77,7 +102,7 @@ class BlogPageLocator
             return null;
         }
 
-        return [$page, $query !== '' ? $path . '?' . $query : $path];
+        return [(string) $page->getEntityType(), $query !== '' ? $path . '?' . $query : $path];
     }
 
     /**

@@ -8,7 +8,6 @@ use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
 use Magento\UrlRewriteGraphQl\Model\Resolver\Route as CoreRoute;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
 use MageOS\Blog\Model\Resolver\UrlResolver\BlogPageLocator;
@@ -40,8 +39,8 @@ class Route
      * @param array<string, mixed>|null $value
      * @param array<string, mixed>|null $args
      *
-     * @return array<string, mixed>|null
      * @throws GraphQlNoSuchEntityException for a URL core refuses that is not a blog page
+     * @return array<string, mixed>|null
      */
     public function aroundResolve(
         CoreRoute $subject,
@@ -66,11 +65,17 @@ class Route
             }
 
             // A hidden page answers like a URL without any rewrite.
-            return $this->readPolicy->canReadBlogPage($context) ? $this->pageResult($served[0], $served[1], 0) : null;
+            return $this->readPolicy->canReadBlogPage($context) ? $this->pageResult(...$served) : null;
         }
 
         if ($result === null) {
-            return null;
+            $page = $this->pages->findNativePage((string) ($args['url'] ?? ''));
+
+            if ($page === null || !$context instanceof ContextInterface) {
+                return null;
+            }
+
+            return $this->readPolicy->canReadBlogPage($context) ? $this->pageResult(...$page) : null;
         }
 
         if (!isset($result['type'])) {
@@ -91,10 +96,8 @@ class Route
      *
      * @return array<string, mixed>
      */
-    private function pageResult(UrlRewrite $page, string $relativeUrl, int $redirectCode): array
+    private function pageResult(string $entityType, string $relativeUrl, int $redirectCode = 0): array
     {
-        $entityType = (string) $page->getEntityType();
-
         return [
             'type_id' => $entityType,
             'type' => strtoupper($entityType),
@@ -122,8 +125,14 @@ class Route
             return $result;
         }
 
-        return $this->readPolicy->canReadBlogPage($context)
-            ? $this->pageResult($page, (string) $result['relative_url'], (int) $result['redirect_code'])
-            : null;
+        if (!$this->readPolicy->canReadBlogPage($context)) {
+            return null;
+        }
+
+        return $this->pageResult(
+            (string) $page->getEntityType(),
+            (string) $result['relative_url'],
+            (int) $result['redirect_code'],
+        );
     }
 }

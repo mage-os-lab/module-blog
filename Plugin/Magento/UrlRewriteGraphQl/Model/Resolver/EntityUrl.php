@@ -9,7 +9,6 @@ use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
 use Magento\Framework\GraphQl\Query\Uid;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
 use Magento\UrlRewriteGraphQl\Model\Resolver\EntityUrl as CoreEntityUrl;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
 use MageOS\Blog\Model\Resolver\UrlResolver\BlogPageLocator;
@@ -38,8 +37,8 @@ class EntityUrl
      * @param array<string, mixed>|null $value
      * @param array<string, mixed>|null $args
      *
-     * @return array<string, mixed>|null
      * @throws GraphQlNoSuchEntityException for a URL core refuses that is not a blog page
+     * @return array<string, mixed>|null
      */
     public function aroundResolve(
         CoreEntityUrl $subject,
@@ -65,6 +64,16 @@ class EntityUrl
             return $this->readPolicy->canReadBlogPage($context) ? $this->pageResult(...$served) : null;
         }
 
+        if ($result === null) {
+            $page = $this->pages->findNativePage((string) ($args['url'] ?? ''));
+
+            if ($page === null || !$context instanceof ContextInterface) {
+                return null;
+            }
+
+            return $this->readPolicy->canReadBlogPage($context) ? $this->pageResult(...$page) : null;
+        }
+
         return $this->filter($result, $context);
     }
 
@@ -73,7 +82,7 @@ class EntityUrl
      *
      * @return array<string, mixed>
      */
-    private function pageResult(UrlRewrite $page, string $relativeUrl): array
+    private function pageResult(string $entityType, string $relativeUrl): array
     {
         return [
             'id' => 0,
@@ -82,21 +91,17 @@ class EntityUrl
             'relative_url' => $relativeUrl,
             'redirectCode' => 0,
             'redirect_code' => 0,
-            'type' => strtoupper((string) $page->getEntityType()),
+            'type' => strtoupper($entityType),
         ];
     }
 
     /**
-     * @param array<string, mixed>|null $result
+     * @param array<string, mixed> $result
      *
      * @return array<string, mixed>|null
      */
-    private function filter(?array $result, mixed $context): ?array
+    private function filter(array $result, mixed $context): ?array
     {
-        if ($result === null) {
-            return null;
-        }
-
         if (empty($result['type'])) {
             return $this->typeRedirectToBlogPage($result, $context);
         }

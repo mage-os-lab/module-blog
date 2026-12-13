@@ -51,12 +51,12 @@ final class RouteTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->posts = $this->createMock(PostRepositoryInterface::class);
-        $this->categories = $this->createMock(CategoryRepositoryInterface::class);
-        $this->tags = $this->createMock(TagRepositoryInterface::class);
-        $this->authors = $this->createMock(AuthorRepositoryInterface::class);
-        $this->policy = $this->createMock(ReadPolicy::class);
-        $this->context = $this->createMock(ContextInterface::class);
+        $this->posts = $this->createStub(PostRepositoryInterface::class);
+        $this->categories = $this->createStub(CategoryRepositoryInterface::class);
+        $this->tags = $this->createStub(TagRepositoryInterface::class);
+        $this->authors = $this->createStub(AuthorRepositoryInterface::class);
+        $this->policy = $this->createStub(ReadPolicy::class);
+        $this->context = $this->createStub(ContextInterface::class);
     }
 
     /**
@@ -91,9 +91,9 @@ final class RouteTest extends TestCase
         string $entityClass,
         string $policyMethod,
     ): void {
-        $entity = $this->createMock($entityClass);
-        $this->{$repository}->method('getById')->with(7)->willReturn($entity);
-        $this->policy->method($policyMethod)->with($this->context, $entity)->willReturn(true);
+        $entity = $this->createStub($entityClass);
+        $this->{$repository}->method('getById')->willReturnMap([[7, $entity]]);
+        $this->policy->method($policyMethod)->willReturnMap([[$this->context, $entity, true]]);
         $result = $this->routeResult($type, 7);
 
         self::assertSame($result, $this->around(static fn (): array => $result));
@@ -110,7 +110,7 @@ final class RouteTest extends TestCase
         string $entityClass,
         string $policyMethod,
     ): void {
-        $this->{$repository}->method('getById')->willReturn($this->createMock($entityClass));
+        $this->{$repository}->method('getById')->willReturn($this->createStub($entityClass));
         $this->policy->method($policyMethod)->willReturn(false);
         $result = $this->routeResult($type, 7);
 
@@ -128,7 +128,7 @@ final class RouteTest extends TestCase
         string $entityClass,
         string $policyMethod,
     ): void {
-        $this->{$repository}->method('getById')->willReturn($this->createMock($entityClass));
+        $this->{$repository}->method('getById')->willReturn($this->createStub($entityClass));
         $this->policy->method($policyMethod)->willReturn(false);
         $result = ['redirect_code' => 301] + $this->routeResult($type, 7);
 
@@ -146,7 +146,7 @@ final class RouteTest extends TestCase
         string $entityClass,
         string $policyMethod,
     ): void {
-        $this->{$repository}->method('getById')->willReturn($this->createMock($entityClass));
+        $this->{$repository}->method('getById')->willReturn($this->createStub($entityClass));
         $this->policy->method($policyMethod)->willReturn(true);
         $result = ['redirect_code' => 301, 'relative_url' => 'blog/new-slug'] + $this->routeResult($type, 7);
 
@@ -175,6 +175,7 @@ final class RouteTest extends TestCase
     #[Test]
     public function a_blog_entity_with_an_unexpected_context_is_hidden(): void
     {
+        $this->posts = $this->createMock(PostRepositoryInterface::class);
         $this->posts->expects(self::never())->method('getById');
         $result = $this->routeResult('BLOG_POST', 7);
 
@@ -206,8 +207,19 @@ final class RouteTest extends TestCase
     }
 
     #[Test]
+    public function a_core_miss_on_a_path_owned_by_another_rewrite_stays_null(): void
+    {
+        $this->rewrites['blog'] = ['cms_page', 0];
+        $this->policy = $this->createMock(ReadPolicy::class);
+        $this->policy->expects(self::never())->method('canReadBlogPage');
+
+        self::assertNull($this->around(static fn (): ?array => null, null, ['url' => '/blog']));
+    }
+
+    #[Test]
     public function other_modules_results_pass_through_untouched(): void
     {
+        $this->posts = $this->createMock(PostRepositoryInterface::class);
         $this->posts->expects(self::never())->method('getById');
         $result = ['type' => 'PRODUCT', 'relative_url' => 'a.html', 'redirect_code' => 0, 'id' => 5];
 
@@ -237,12 +249,12 @@ final class RouteTest extends TestCase
     #[Test]
     public function the_original_arguments_are_forwarded(): void
     {
-        $field = $this->createMock(Field::class);
-        $info = $this->createMock(ResolveInfo::class);
+        $field = $this->createStub(Field::class);
+        $info = $this->createStub(ResolveInfo::class);
         $seen = [];
 
         $this->plugin()->aroundResolve(
-            $this->createMock(CoreRoute::class),
+            $this->createStub(CoreRoute::class),
             static function (...$args) use (&$seen): ?array {
                 $seen = $args;
 
@@ -262,7 +274,7 @@ final class RouteTest extends TestCase
     public function the_blog_home_page_core_refuses_is_routed_as_that_page(): void
     {
         $this->rewrites['nieuws'] = ['blog_index', 0];
-        $this->policy->method('canReadBlogPage')->with($this->context)->willReturn(true);
+        $this->policy->method('canReadBlogPage')->willReturnMap([[$this->context, true]]);
 
         self::assertSame(
             ['type_id' => 'blog_index', 'type' => 'BLOG_INDEX', 'relative_url' => 'nieuws', 'redirect_code' => 0],
@@ -306,6 +318,7 @@ final class RouteTest extends TestCase
     public function a_blog_page_with_an_unexpected_context_stays_refused(): void
     {
         $this->rewrites['nieuws'] = ['blog_index', 0];
+        $this->policy = $this->createMock(ReadPolicy::class);
         $this->policy->expects(self::never())->method('canReadBlogPage');
 
         $this->expectException(GraphQlNoSuchEntityException::class);
@@ -399,11 +412,11 @@ final class RouteTest extends TestCase
     private function around(callable $proceed, mixed $context = null, ?array $args = null): ?array
     {
         return $this->plugin()->aroundResolve(
-            $this->createMock(CoreRoute::class),
+            $this->createStub(CoreRoute::class),
             $proceed,
-            $this->createMock(Field::class),
+            $this->createStub(Field::class),
             $context ?? $this->context,
-            $this->createMock(ResolveInfo::class),
+            $this->createStub(ResolveInfo::class),
             null,
             $args,
         );
