@@ -42,7 +42,7 @@ final class ParentPostsResolversTest extends TestCase
         $list = $this->createMock(ListResolver::class);
         $list->expects(self::once())->method('listForParent')->with($context, $args, [$key => 42])->willReturn($page);
 
-        $result = (new $class($list, new NestedPostsBudget(), new PageArguments()))->resolve($this->field(), $context, $this->info(), ['id' => '42'], $args);
+        $result = (new $class($list, new NestedPostsBudget(), new PageArguments()))->resolve($this->field(), $context, $this->info(), ['entity_id' => '42'], $args);
 
         self::assertSame($page, $result);
     }
@@ -74,7 +74,7 @@ final class ParentPostsResolversTest extends TestCase
             $this->field(),
             $context,
             $this->info(),
-            ['id' => '1'],
+            ['entity_id' => '1'],
             ['pageSize' => 100],
         );
     }

@@ -362,7 +362,7 @@ final class RouteTest extends TestCase
      */
     private function routeResult(string $type, int $id): array
     {
-        return ['id' => $id, 'type' => $type, 'relative_url' => 'blog/x', 'redirect_code' => 0];
+        return ['entity_id' => $id, 'type' => $type, 'relative_url' => 'blog/x', 'redirect_code' => 0];
     }
 
     private function plugin(): Route

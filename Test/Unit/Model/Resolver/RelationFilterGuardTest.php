@@ -7,6 +7,7 @@ namespace MageOS\Blog\Test\Unit\Model\Resolver;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
+use Magento\Framework\GraphQl\Query\Uid;
 use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\Data\AuthorInterface;
@@ -16,6 +17,8 @@ use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Model\Resolver\Post\NestedEntityLoader;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
 use MageOS\Blog\Model\Resolver\RelationFilterGuard;
+use MageOS\Blog\Model\Resolver\StoreCodes;
+use MageOS\Blog\Model\Resolver\UidCodec;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -39,65 +42,15 @@ final class RelationFilterGuardTest extends TestCase
     }
 
     #[Test]
-    public function a_readable_category_id_is_kept(): void
+    public function primary_ids_only_match_the_requested_entity_type(): void
     {
-        $category = $this->createStub(CategoryInterface::class);
-        $this->categories->method('getById')->willReturnMap([[3, $category]]);
-        $this->policy->method('canReadCategory')->willReturnMap([[$this->context, $category, true]]);
+        $filter = ['id' => ['eq' => base64_encode('blogpost/7'), 'in' => [
+            base64_encode('blogcategory/7'), '7', 'Nw==', base64_encode('blogpost/9'),
+        ]]];
 
         self::assertSame(
-            ['category_id' => ['eq' => 3]],
-            $this->guard()->restrict($this->context, ['category_id' => ['eq' => '3']], ['category_id' => 'category'])
-        );
-    }
-
-    #[Test]
-    public function a_hidden_category_id_becomes_the_same_no_match_value_as_a_missing_one(): void
-    {
-        $hidden = $this->createStub(CategoryInterface::class);
-        $this->categories->method('getById')->willReturnCallback(
-            fn (int $id) => $id === 3 ? $hidden : throw new NoSuchEntityException(__('missing'))
-        );
-        $this->policy->method('canReadCategory')->willReturn(false);
-
-        $guard = $this->guard();
-        $map = ['category_id' => 'category'];
-
-        self::assertSame(
-            $guard->restrict($this->context, ['category_id' => ['eq' => '999']], $map),
-            $guard->restrict($this->context, ['category_id' => ['eq' => '3']], $map)
-        );
-        self::assertSame(
-            ['category_id' => ['eq' => self::NO_MATCH]],
-            $guard->restrict($this->context, ['category_id' => ['eq' => '3']], $map)
-        );
-    }
-
-    #[Test]
-    public function only_the_hidden_ids_of_an_in_list_are_neutralised(): void
-    {
-        $visible = $this->createStub(TagInterface::class);
-        $hidden = $this->createStub(TagInterface::class);
-        $this->tags->method('getById')->willReturnMap([[1, $visible], [2, $hidden]]);
-        $this->policy->method('canReadTag')->willReturnCallback(fn ($c, $tag) => $tag === $visible);
-
-        self::assertSame(
-            ['tag_id' => ['in' => [1, self::NO_MATCH]]],
-            $this->guard()->restrict($this->context, ['tag_id' => ['in' => ['1', '2']]], ['tag_id' => 'tag'])
-        );
-    }
-
-    #[Test]
-    public function a_repeated_id_is_loaded_once(): void
-    {
-        $tag = $this->createStub(TagInterface::class);
-        $this->tags = $this->createMock(TagRepositoryInterface::class);
-        $this->tags->expects(self::once())->method('getById')->with(1)->willReturn($tag);
-        $this->policy->method('canReadTag')->willReturn(true);
-
-        self::assertSame(
-            ['tag_id' => ['in' => [1]]],
-            $this->guard()->restrict($this->context, ['tag_id' => ['in' => ['1', 1, '1']]], ['tag_id' => 'tag'])
+            ['id' => ['in' => [9, 7]]],
+            $this->guard()->restrict($this->context, $filter, UidCodec::POST),
         );
     }
 
@@ -110,39 +63,68 @@ final class RelationFilterGuardTest extends TestCase
         $this->policy = $this->createMock(ReadPolicy::class);
         $this->policy->expects(self::exactly(2))->method('canReadCategory')->willReturn(true, false);
         $guard = $this->guard();
-        $filter = ['category_id' => ['eq' => '3']];
-        $map = ['category_id' => RelationFilterGuard::KIND_CATEGORY];
+        $id = base64_encode('blogcategory/3');
+        $filter = ['category' => ['eq' => $id, 'in' => [$id, $id]]];
 
-        self::assertSame(3, $guard->restrict($this->context, $filter, $map)['category_id']['eq']);
-        self::assertSame(self::NO_MATCH, $guard->restrict($this->context, $filter, $map)['category_id']['eq']);
+        self::assertSame([3], $guard->restrict($this->context, $filter, UidCodec::POST)['category']['in']);
+        self::assertSame([-1], $guard->restrict($this->context, $filter, UidCodec::POST)['category']['in']);
     }
 
     #[Test]
-    public function invalid_ids_do_not_get_cast_to_existing_categories(): void
+    public function only_readable_relations_match(): void
+    {
+        $visible = $this->createStub(TagInterface::class);
+        $hidden = $this->createStub(TagInterface::class);
+        $this->tags->method('getById')->willReturnCallback(static fn (int $id) => match ($id) {
+            1 => $visible,
+            2 => $hidden,
+            default => throw new NoSuchEntityException(__('missing')),
+        });
+        $this->policy->method('canReadTag')->willReturnCallback(fn ($c, $tag) => $tag === $visible);
+        $this->authors->method('getById')->willReturn($this->createStub(AuthorInterface::class));
+        $this->policy->method('canReadAuthor')->willReturn(false);
+        $filter = [
+            'tag' => ['in' => array_map('base64_encode', ['blogtag/1', 'blogtag/2', 'blogtag/3'])],
+            'author' => ['eq' => base64_encode('blogauthor/5')],
+            'category' => ['in' => []],
+            'title' => ['match' => 'tea'],
+        ];
+
+        $result = $this->guard()->restrict($this->context, $filter, UidCodec::POST);
+
+        self::assertSame([1], $result['tag']['in']);
+        self::assertSame([self::NO_MATCH], $result['author']['in']);
+        self::assertSame([self::NO_MATCH], $result['category']['in']);
+        self::assertSame(['match' => 'tea'], $result['title']);
+    }
+
+    #[Test]
+    public function invalid_ids_and_the_root_marker_do_not_trigger_entity_loads(): void
     {
         $this->categories = $this->createMock(CategoryRepositoryInterface::class);
         $this->categories->expects(self::never())->method('getById');
+        $guard = $this->guard();
+        $filter = ['parent' => ['in' => ['0', '3', 'Mw==', base64_encode('blogtag/3')]]];
 
-        $result = $this->guard()->restrict(
-            $this->context,
-            ['category_id' => ['in' => ['3.5', '2e1', '-1', null, '']]],
-            ['category_id' => RelationFilterGuard::KIND_CATEGORY],
-        );
-
-        self::assertSame([self::NO_MATCH], $result['category_id']['in']);
+        self::assertSame([-1], $guard->restrict($this->context, $filter, UidCodec::CATEGORY)['parent']['in']);
+        $filter['parent']['include_root'] = true;
+        self::assertSame([0], $guard->restrict($this->context, $filter, UidCodec::CATEGORY)['parent']['in']);
     }
 
     #[Test]
-    public function a_store_list_keeps_valid_ids_without_converting_malformed_values_to_zero(): void
+    public function store_filters_do_not_reveal_assignments_outside_the_callers_scope(): void
     {
-        $result = $this->guard()->restrict(
-            $this->context,
-            ['store_id' => ['eq' => '2', 'in' => ['4', null, 'x', '2.1']], 'title' => ['match' => 'tea']],
-            [],
+        $codes = $this->createStub(StoreCodes::class);
+        $codes->method('id')->willReturnMap([['de', 2], ['en', 1], ['bad', null]]);
+        $guard = $this->guard($codes);
+        $filter = ['store' => ['in' => ['de', 'bad']]];
+        self::assertSame(
+            ['id' => ['eq' => self::NO_MATCH]],
+            $guard->restrict($this->context, $filter, UidCodec::POST, 1)
         );
-
-        self::assertSame(['in' => ['4', '2']], $result['store_id']);
-        self::assertSame(['match' => 'tea'], $result['title']);
+        self::assertSame([2], $guard->restrict($this->context, $filter, UidCodec::POST)['store']['in']);
+        $filter['store']['eq'] = 'en';
+        self::assertSame([1], $guard->restrict($this->context, $filter, UidCodec::POST, 1)['store']['in']);
     }
 
     #[Test]
@@ -150,78 +132,29 @@ final class RelationFilterGuardTest extends TestCase
     {
         $this->tags = $this->createMock(TagRepositoryInterface::class);
         $this->tags->expects(self::never())->method('getById');
+        $filter = ['tag' => ['in' => array_fill(0, RelationFilterGuard::MAX_IN_IDS + 1, base64_encode('blogtag/1'))]];
 
         $this->expectException(GraphQlInputException::class);
-
-        $this->guard()->restrict(
-            $this->context,
-            ['tag_id' => ['in' => range(1, RelationFilterGuard::MAX_IN_IDS + 1)]],
-            ['tag_id' => 'tag']
-        );
+        $this->guard()->restrict($this->context, $filter, UidCodec::POST);
     }
 
     #[Test]
     public function a_list_at_the_cap_is_accepted(): void
     {
-        $this->tags->method('getById')->willThrowException(new NoSuchEntityException(__('missing')));
+        $ids = array_map(fn (int $id): string => base64_encode('blogpost/' . $id), range(1, RelationFilterGuard::MAX_IN_IDS));
 
-        $result = $this->guard()->restrict(
-            $this->context,
-            ['tag_id' => ['in' => range(1, RelationFilterGuard::MAX_IN_IDS)]],
-            ['tag_id' => 'tag']
-        );
+        $result = $this->guard()->restrict($this->context, ['id' => ['in' => $ids]], UidCodec::POST);
 
-        self::assertSame([self::NO_MATCH], $result['tag_id']['in']);
+        self::assertCount(RelationFilterGuard::MAX_IN_IDS, $result['id']['in']);
     }
 
-    #[Test]
-    public function a_hidden_author_id_is_neutralised(): void
-    {
-        $author = $this->createStub(AuthorInterface::class);
-        $this->authors->method('getById')->willReturn($author);
-        $this->policy->method('canReadAuthor')->willReturn(false);
-
-        self::assertSame(
-            ['author_id' => ['eq' => self::NO_MATCH]],
-            $this->guard()->restrict($this->context, ['author_id' => ['eq' => '5']], ['author_id' => 'author'])
-        );
-    }
-
-    #[Test]
-    public function a_non_numeric_id_matches_nothing(): void
-    {
-        self::assertSame(
-            ['category_id' => ['eq' => self::NO_MATCH]],
-            $this->guard()->restrict($this->context, ['category_id' => ['eq' => 'abc']], ['category_id' => 'category'])
-        );
-    }
-
-    #[Test]
-    public function the_root_parent_id_is_not_a_category_lookup(): void
-    {
-        $this->categories = $this->createMock(CategoryRepositoryInterface::class);
-        $this->categories->expects(self::never())->method('getById');
-
-        self::assertSame(
-            ['parent_id' => ['eq' => 0]],
-            $this->guard()->restrict($this->context, ['parent_id' => ['eq' => '0']], ['parent_id' => 'category'])
-        );
-    }
-
-    #[Test]
-    public function other_filters_and_unset_relations_are_untouched(): void
-    {
-        self::assertSame(
-            ['title' => ['match' => 'x']],
-            $this->guard()->restrict($this->context, ['title' => ['match' => 'x']], ['category_id' => 'category'])
-        );
-    }
-
-    private function guard(): RelationFilterGuard
+    private function guard(?StoreCodes $stores = null): RelationFilterGuard
     {
         return new RelationFilterGuard(
             $this->policy,
             new NestedEntityLoader($this->categories, $this->tags, $this->authors),
+            new UidCodec(new Uid()),
+            $stores ?? $this->createStub(StoreCodes::class),
         );
     }
 }

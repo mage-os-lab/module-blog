@@ -39,7 +39,7 @@ final class ListResolverTest extends TestCase
         $repository = $this->createMock(AuthorRepositoryInterface::class);
         $repository->expects(self::once())->method('getList')->with($criteria)->willReturn($results);
 
-        $resolver = new ListResolver($repository, $filterBuilder, $this->createMock(AuthorMapper::class), $policy, new PageArguments());
+        $resolver = new ListResolver($repository, $filterBuilder, $this->createMock(AuthorMapper::class), $policy, new PageArguments(), $this->openGuard());
         $resolver->resolve($this->field(), $context, $this->info(), null, ['filter' => ['is_active' => ['eq' => '0']]]);
     }
 }

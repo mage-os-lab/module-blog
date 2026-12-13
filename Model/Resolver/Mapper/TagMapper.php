@@ -19,15 +19,14 @@ class TagMapper
     public function toArray(TagInterface $tag): array
     {
         return [
-            'id' => $tag->getTagId(),
-            'uid' => $this->uidCodec->encode((int) $tag->getTagId()),
+            'entity_id' => $tag->getTagId(),
+            'id' => $this->uidCodec->encode(UidCodec::TAG, (int) $tag->getTagId()),
             'url_key' => $tag->getUrlKey(),
             'title' => $tag->getTitle(),
             'description' => $tag->getDescription(),
             'meta_title' => $tag->getMetaTitle(),
             'meta_description' => $tag->getMetaDescription(),
             'is_active' => $tag->getIsActive(),
-            'store_ids' => $tag->getStoreIds(),
         ];
     }
 }

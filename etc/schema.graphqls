@@ -2,10 +2,9 @@
 
 type Query {
     blogPost(
-        id: Int @doc(description: "The ID of the blog post. Prefer uid.")
-        uid: ID @doc(description: "The opaque uid of the blog post, as returned in the uid field. Exactly one of id, uid or url_key is required.")
+        id: ID @doc(description: "The type-prefixed blog ID. Supply either id or url_key.")
         url_key: String @doc(description: "The URL key of the blog post.")
-    ): BlogPost @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\DetailResolver") @doc(description: "Return a single blog post by ID, uid or URL key.")
+    ): BlogPost @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\DetailResolver") @doc(description: "Return a single blog post by ID or URL key.")
 
     blogPosts(
         filter: BlogPostFilterInput
@@ -15,10 +14,9 @@ type Query {
     ): BlogPosts @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\ListResolver") @doc(description: "Return a paginated list of blog posts.")
 
     blogCategory(
-        id: Int @doc(description: "The ID of the blog category. Prefer uid.")
-        uid: ID @doc(description: "The opaque uid of the blog category, as returned in the uid field. Exactly one of id, uid or url_key is required.")
+        id: ID @doc(description: "The type-prefixed blog ID. Supply either id or url_key.")
         url_key: String @doc(description: "The URL key of the blog category.")
-    ): BlogCategory @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Category\\DetailResolver") @doc(description: "Return a single blog category by ID, uid or URL key.")
+    ): BlogCategory @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Category\\DetailResolver") @doc(description: "Return a single blog category by ID or URL key.")
 
     blogCategories(
         filter: BlogCategoryFilterInput
@@ -28,10 +26,9 @@ type Query {
     ): BlogCategories @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Category\\ListResolver") @doc(description: "Return a paginated list of blog categories.")
 
     blogTag(
-        id: Int @doc(description: "The ID of the blog tag. Prefer uid.")
-        uid: ID @doc(description: "The opaque uid of the blog tag, as returned in the uid field. Exactly one of id, uid or url_key is required.")
+        id: ID @doc(description: "The type-prefixed blog ID. Supply either id or url_key.")
         url_key: String @doc(description: "The URL key of the blog tag.")
-    ): BlogTag @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Tag\\DetailResolver") @doc(description: "Return a single blog tag by ID, uid or URL key.")
+    ): BlogTag @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Tag\\DetailResolver") @doc(description: "Return a single blog tag by ID or URL key.")
 
     blogTags(
         filter: BlogTagFilterInput
@@ -41,10 +38,9 @@ type Query {
     ): BlogTags @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Tag\\ListResolver") @doc(description: "Return a paginated list of blog tags.")
 
     blogAuthor(
-        id: Int @doc(description: "The ID of the blog author. Prefer uid.")
-        uid: ID @doc(description: "The opaque uid of the blog author, as returned in the uid field. Exactly one of id, uid or slug is required.")
+        id: ID @doc(description: "The type-prefixed blog ID. Supply either id or slug.")
         slug: String @doc(description: "The slug of the blog author.")
-    ): BlogAuthor @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Author\\DetailResolver") @doc(description: "Return a single blog author by ID, uid or slug.")
+    ): BlogAuthor @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Author\\DetailResolver") @doc(description: "Return a single blog author by ID or slug.")
 
     blogAuthors(
         filter: BlogAuthorFilterInput
@@ -56,20 +52,20 @@ type Query {
 
 type Mutation {
     createBlogPost(input: BlogPostCreateInput!): BlogPost @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\CreateResolver") @doc(description: "Create a new blog post. Requires admin authorization.")
-    updateBlogPost(id: Int!, input: BlogPostUpdateInput!): BlogPost @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\UpdateResolver") @doc(description: "Update an existing blog post. Requires admin authorization.")
-    deleteBlogPost(id: Int!): Boolean @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\DeleteResolver") @doc(description: "Delete a blog post. Requires admin authorization.")
+    updateBlogPost(id: ID!, input: BlogPostUpdateInput!): BlogPost @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\UpdateResolver") @doc(description: "Update an existing blog post. Requires admin authorization.")
+    deleteBlogPost(id: ID!): Boolean @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\DeleteResolver") @doc(description: "Delete a blog post. Requires admin authorization.")
 
     createBlogCategory(input: BlogCategoryCreateInput!): BlogCategory @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Category\\CreateResolver") @doc(description: "Create a new blog category. Requires admin authorization.")
-    updateBlogCategory(id: Int!, input: BlogCategoryUpdateInput!): BlogCategory @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Category\\UpdateResolver") @doc(description: "Update an existing blog category. Requires admin authorization.")
-    deleteBlogCategory(id: Int!): Boolean @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Category\\DeleteResolver") @doc(description: "Delete a blog category. Requires admin authorization.")
+    updateBlogCategory(id: ID!, input: BlogCategoryUpdateInput!): BlogCategory @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Category\\UpdateResolver") @doc(description: "Update an existing blog category. Requires admin authorization.")
+    deleteBlogCategory(id: ID!): Boolean @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Category\\DeleteResolver") @doc(description: "Delete a blog category. Requires admin authorization.")
 
     createBlogTag(input: BlogTagCreateInput!): BlogTag @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Tag\\CreateResolver") @doc(description: "Create a new blog tag. Requires admin authorization.")
-    updateBlogTag(id: Int!, input: BlogTagUpdateInput!): BlogTag @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Tag\\UpdateResolver") @doc(description: "Update an existing blog tag. Requires admin authorization.")
-    deleteBlogTag(id: Int!): Boolean @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Tag\\DeleteResolver") @doc(description: "Delete a blog tag. Requires admin authorization.")
+    updateBlogTag(id: ID!, input: BlogTagUpdateInput!): BlogTag @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Tag\\UpdateResolver") @doc(description: "Update an existing blog tag. Requires admin authorization.")
+    deleteBlogTag(id: ID!): Boolean @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Tag\\DeleteResolver") @doc(description: "Delete a blog tag. Requires admin authorization.")
 
     createBlogAuthor(input: BlogAuthorCreateInput!): BlogAuthor @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Author\\CreateResolver") @doc(description: "Create a new blog author. Requires admin authorization.")
-    updateBlogAuthor(id: Int!, input: BlogAuthorUpdateInput!): BlogAuthor @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Author\\UpdateResolver") @doc(description: "Update an existing blog author. Requires admin authorization.")
-    deleteBlogAuthor(id: Int!): Boolean @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Author\\DeleteResolver") @doc(description: "Delete a blog author. Requires admin authorization.")
+    updateBlogAuthor(id: ID!, input: BlogAuthorUpdateInput!): BlogAuthor @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Author\\UpdateResolver") @doc(description: "Update an existing blog author. Requires admin authorization.")
+    deleteBlogAuthor(id: ID!): Boolean @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Author\\DeleteResolver") @doc(description: "Delete a blog author. Requires admin authorization.")
 }
 
 enum BlogPostStatusEnum @doc(description: "The lifecycle status of a blog post.") {
@@ -80,19 +76,16 @@ enum BlogPostStatusEnum @doc(description: "The lifecycle status of a blog post."
 }
 
 type BlogPost implements RoutableInterface @doc(description: "A blog post.") {
-    uid: ID! @doc(description: "The opaque unique identifier of the blog post.")
-    id: Int! @deprecated(reason: "Use uid") @doc(description: "The unique ID of the blog post.")
+    id: ID! @doc(description: "The opaque, type-prefixed ID of this entity.")
     url_key: String! @doc(description: "The URL key used to build the storefront permalink.")
     title: String! @doc(description: "The post title.")
     content: String @doc(description: "The post body (HTML).")
     short_content: String @doc(description: "A short excerpt shown in listings.")
     featured_image: String @doc(description: "The featured image path (relative to media/mageos_blog).")
     featured_image_alt: String @doc(description: "Alt text for the featured image.")
-    author_id: Int @deprecated(reason: "Use author") @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\AuthorIdResolver") @doc(description: "ID of the author of this post. Null when the author is not readable by the caller. Deprecated: use author.uid.")
     author: BlogAuthor @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\AuthorResolver") @doc(description: "The author of this post, if any.")
     publish_date: String @doc(description: "ISO 8601 date/time the post was published or is scheduled to publish.")
     reading_time: Int @doc(description: "Estimated reading time in minutes.")
-    views_count: Int! @doc(description: "The number of times this post has been viewed.")
     status: BlogPostStatusEnum! @doc(description: "The post lifecycle status.")
     meta_title: String
     meta_description: String
@@ -102,10 +95,7 @@ type BlogPost implements RoutableInterface @doc(description: "A blog post.") {
     og_description: String
     og_image: String
     og_type: String
-    store_ids: [Int!]! @doc(description: "Store view IDs this post is visible in.")
-    category_ids: [Int!]! @deprecated(reason: "Use categories") @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\CategoryIdsResolver") @doc(description: "Category IDs this post is assigned to. Only categories the caller may read are listed. Deprecated: use categories.uid.")
     categories: [BlogCategory!]! @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\CategoriesResolver") @doc(description: "The categories this post is assigned to.")
-    tag_ids: [Int!]! @deprecated(reason: "Use tags") @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\TagIdsResolver") @doc(description: "Tag IDs assigned to this post. Only tags the caller may read are listed. Deprecated: use tags.uid.")
     tags: [BlogTag!]! @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\TagsResolver") @doc(description: "The tags assigned to this post.")
     relative_url: String @doc(description: "The relative URL the entity was routed by. Null unless the entity was fetched with the `route` query.")
     redirect_code: Int! @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\UrlResolver\\RedirectCodeResolver") @doc(description: "301 when the requested URL is an old URL that redirects here, otherwise 0.")
@@ -118,26 +108,32 @@ type BlogPosts @doc(description: "A paginated list of blog posts.") {
     total_count: Int! @doc(description: "The total number of matching posts across all pages.")
 }
 
+input BlogIdFilterInput @doc(description: "Match a blog ID returned by the corresponding entity type.") {
+    eq: ID
+    in: [ID!]
+}
+
+input BlogParentFilterInput @doc(description: "Match a parent category or include top-level categories.") {
+    eq: ID
+    in: [ID!]
+    include_root: Boolean
+}
+
 input BlogPostFilterInput @doc(description: "Defines filters that can be applied to blog post queries.") {
-    id: FilterEqualTypeInput
+    id: BlogIdFilterInput
     title: FilterMatchTypeInput
     url_key: FilterEqualTypeInput
-    author_id: FilterEqualTypeInput @doc(description: "Deprecated: use `author`. Same filter as `author`. Send only one of the two.")
-    author: FilterEqualTypeInput @doc(description: "Filter posts by author ID. Same filter as `author_id`.")
+    author: BlogIdFilterInput
     status: FilterEqualTypeInput
-    category_id: FilterEqualTypeInput @doc(description: "Deprecated: use `category`. Filter posts by assigned category ID. Same filter as `category`. Send only one of the two.")
-    category: FilterEqualTypeInput @doc(description: "Filter posts by assigned category ID. Same filter as `category_id`.")
-    tag_id: FilterEqualTypeInput @doc(description: "Deprecated: use `tag`. Filter posts by assigned tag ID. Same filter as `tag`. Send only one of the two.")
-    tag: FilterEqualTypeInput @doc(description: "Filter posts by assigned tag ID. Same filter as `tag_id`.")
+    category: BlogIdFilterInput
+    tag: BlogIdFilterInput
     publish_date: FilterRangeTypeInput
-    store_id: FilterEqualTypeInput @doc(description: "Deprecated: use `store`. Filter posts by store view ID. Same filter as `store`. Send only one of the two.")
-    store: FilterEqualTypeInput @doc(description: "Filter posts by store view ID. Same filter as `store_id`.")
+    store: FilterEqualTypeInput @doc(description: "Store view codes. Visitors can only filter by the current store.")
 }
 
 input BlogPostSortInput @doc(description: "Defines a sort order for a blog post query.") {
     publish_date: SortEnum
     title: SortEnum
-    views_count: SortEnum
     reading_time: SortEnum
     id: SortEnum
 }
@@ -149,7 +145,7 @@ input BlogPostCreateInput @doc(description: "Input for createBlogPost mutation."
     short_content: String
     featured_image: String
     featured_image_alt: String
-    author_id: Int
+    author: ID
     publish_date: String
     status: BlogPostStatusEnum = DRAFT
     meta_title: String
@@ -160,9 +156,9 @@ input BlogPostCreateInput @doc(description: "Input for createBlogPost mutation."
     og_description: String
     og_image: String
     og_type: String
-    store_ids: [Int!]
-    category_ids: [Int!]
-    tag_ids: [Int!]
+    stores: [ID!] @doc(description: "Store view codes. An empty list assigns all store views.")
+    categories: [ID!]
+    tags: [ID!]
 }
 
 input BlogPostUpdateInput @doc(description: "Input for updateBlogPost mutation. All fields optional.") {
@@ -172,7 +168,7 @@ input BlogPostUpdateInput @doc(description: "Input for updateBlogPost mutation. 
     short_content: String
     featured_image: String
     featured_image_alt: String
-    author_id: Int
+    author: ID
     publish_date: String
     status: BlogPostStatusEnum
     meta_title: String
@@ -183,18 +179,16 @@ input BlogPostUpdateInput @doc(description: "Input for updateBlogPost mutation. 
     og_description: String
     og_image: String
     og_type: String
-    store_ids: [Int!]
-    category_ids: [Int!]
-    tag_ids: [Int!]
+    stores: [ID!] @doc(description: "Store view codes. An empty list assigns all store views.")
+    categories: [ID!]
+    tags: [ID!]
 }
 
 type BlogCategory implements RoutableInterface @doc(description: "A blog category.") {
-    uid: ID! @doc(description: "The opaque unique identifier.")
-    id: Int! @deprecated(reason: "Use uid")
+    id: ID! @doc(description: "The opaque, type-prefixed ID of this entity.")
     url_key: String!
     title: String!
     description: String
-    parent_id: Int @deprecated(reason: "Use parent") @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Category\\ParentIdResolver") @doc(description: "ID of the parent category, 0 or null for a top-level category. Null when the parent is not readable by the caller. Deprecated: use parent.uid.")
     parent: BlogCategory @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Category\\ParentResolver") @doc(description: "The parent category. Null for a top-level category and when the parent is not readable by the caller.")
     position: Int!
     meta_title: String
@@ -203,7 +197,6 @@ type BlogCategory implements RoutableInterface @doc(description: "A blog categor
     include_in_menu: Boolean!
     include_in_sidebar: Boolean!
     is_active: Boolean!
-    store_ids: [Int!]!
     posts(
         filter: BlogPostFilterInput @doc(description: "Narrows the posts further. The category constraint cannot be widened by it.")
         sort: BlogPostSortInput
@@ -222,15 +215,13 @@ type BlogCategories @doc(description: "A paginated list of blog categories.") {
 }
 
 input BlogCategoryFilterInput {
-    id: FilterEqualTypeInput
+    id: BlogIdFilterInput
     title: FilterMatchTypeInput
     url_key: FilterEqualTypeInput
-    parent_id: FilterEqualTypeInput @doc(description: "Deprecated: use `parent`. Same filter as `parent`. Send only one of the two.")
-    parent: FilterEqualTypeInput @doc(description: "Filter categories by parent category ID, 0 for top level. Same filter as `parent_id`.")
+    parent: BlogParentFilterInput
     is_active: FilterEqualTypeInput
     include_in_menu: FilterEqualTypeInput
-    store_id: FilterEqualTypeInput @doc(description: "Deprecated: use `store`. Same filter as `store`. Send only one of the two.")
-    store: FilterEqualTypeInput @doc(description: "Filter categories by store view ID. Same filter as `store_id`.")
+    store: FilterEqualTypeInput @doc(description: "Store view codes. Visitors can only filter by the current store.")
 }
 
 input BlogCategorySortInput {
@@ -243,7 +234,7 @@ input BlogCategoryCreateInput {
     url_key: String
     title: String!
     description: String
-    parent_id: Int
+    parent: ID
     position: Int
     meta_title: String
     meta_description: String
@@ -251,14 +242,14 @@ input BlogCategoryCreateInput {
     include_in_menu: Boolean
     include_in_sidebar: Boolean
     is_active: Boolean
-    store_ids: [Int!]
+    stores: [ID!] @doc(description: "Store view codes. An empty list assigns all store views.")
 }
 
 input BlogCategoryUpdateInput {
     url_key: String
     title: String
     description: String
-    parent_id: Int
+    parent: ID
     position: Int
     meta_title: String
     meta_description: String
@@ -266,19 +257,17 @@ input BlogCategoryUpdateInput {
     include_in_menu: Boolean
     include_in_sidebar: Boolean
     is_active: Boolean
-    store_ids: [Int!]
+    stores: [ID!] @doc(description: "Store view codes. An empty list assigns all store views.")
 }
 
 type BlogTag implements RoutableInterface @doc(description: "A blog tag.") {
-    uid: ID! @doc(description: "The opaque unique identifier.")
-    id: Int! @deprecated(reason: "Use uid")
+    id: ID! @doc(description: "The opaque, type-prefixed ID of this entity.")
     url_key: String!
     title: String!
     description: String
     meta_title: String
     meta_description: String
     is_active: Boolean!
-    store_ids: [Int!]!
     posts(
         filter: BlogPostFilterInput @doc(description: "Narrows the posts further. The tag constraint cannot be widened by it.")
         sort: BlogPostSortInput
@@ -297,12 +286,11 @@ type BlogTags @doc(description: "A paginated list of blog tags.") {
 }
 
 input BlogTagFilterInput {
-    id: FilterEqualTypeInput
+    id: BlogIdFilterInput
     title: FilterMatchTypeInput
     url_key: FilterEqualTypeInput
     is_active: FilterEqualTypeInput
-    store_id: FilterEqualTypeInput @doc(description: "Deprecated: use `store`. Same filter as `store`. Send only one of the two.")
-    store: FilterEqualTypeInput @doc(description: "Filter tags by store view ID. Same filter as `store_id`.")
+    store: FilterEqualTypeInput @doc(description: "Store view codes. Visitors can only filter by the current store.")
 }
 
 input BlogTagSortInput {
@@ -317,7 +305,7 @@ input BlogTagCreateInput {
     meta_title: String
     meta_description: String
     is_active: Boolean
-    store_ids: [Int!]
+    stores: [ID!] @doc(description: "Store view codes. An empty list assigns all store views.")
 }
 
 input BlogTagUpdateInput {
@@ -327,12 +315,11 @@ input BlogTagUpdateInput {
     meta_title: String
     meta_description: String
     is_active: Boolean
-    store_ids: [Int!]
+    stores: [ID!] @doc(description: "Store view codes. An empty list assigns all store views.")
 }
 
 type BlogAuthor implements RoutableInterface @doc(description: "A blog author.") {
-    uid: ID! @doc(description: "The opaque unique identifier.")
-    id: Int! @deprecated(reason: "Use uid")
+    id: ID! @doc(description: "The opaque, type-prefixed ID of this entity.")
     slug: String!
     name: String!
     bio: String
@@ -360,7 +347,7 @@ type BlogAuthors @doc(description: "A paginated list of blog authors.") {
 }
 
 input BlogAuthorFilterInput {
-    id: FilterEqualTypeInput
+    id: BlogIdFilterInput
     name: FilterMatchTypeInput
     slug: FilterEqualTypeInput
     is_active: FilterEqualTypeInput

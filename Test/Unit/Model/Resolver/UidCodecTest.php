@@ -13,17 +13,22 @@ use PHPUnit\Framework\TestCase;
 final class UidCodecTest extends TestCase
 {
     #[Test]
-    public function it_encodes_exactly_like_the_core_uid_class(): void
+    public function the_same_key_has_a_distinct_id_for_each_type(): void
     {
-        self::assertSame((new Uid())->encode('42'), $this->codec()->encode(42));
-        self::assertSame('NDI=', $this->codec()->encode(42));
+        $codec = $this->codec();
+        $post = $codec->encode(UidCodec::POST, 42);
+        self::assertSame(base64_encode('blogpost/42'), $post);
+        self::assertNull($codec->decode(UidCodec::CATEGORY, $post));
+        self::assertNull($codec->decode(UidCodec::POST, 'NDI='));
     }
 
     #[Test]
     #[DataProvider('valid_ids')]
     public function it_round_trips_valid_ids(int $id): void
     {
-        self::assertSame($id, $this->codec()->decode($this->codec()->encode($id)));
+        foreach (UidCodec::REWRITE_TYPES as $type) {
+            self::assertSame($id, $this->codec()->decode($type, $this->codec()->encode($type, $id)));
+        }
     }
 
     /**
@@ -45,7 +50,7 @@ final class UidCodecTest extends TestCase
     #[DataProvider('invalid_uids')]
     public function it_returns_null_for_anything_that_is_not_a_canonical_uid_of_a_positive_int(string $uid): void
     {
-        self::assertNull($this->codec()->decode($uid));
+        self::assertNull($this->codec()->decode(UidCodec::POST, $uid));
     }
 
     /**
@@ -66,21 +71,21 @@ final class UidCodecTest extends TestCase
             'trailing space' => ['NDI= '],
             'trailing newline' => ["NDI=\n"],
             'inner whitespace' => ['ND I='],
-            'non numeric' => [base64_encode('abc')],
-            'zero' => [base64_encode('0')],
-            'negative' => [base64_encode('-5')],
-            'decimal' => [base64_encode('4.2')],
-            'exponent' => [base64_encode('1e3')],
-            'leading zero' => [base64_encode('042')],
-            'leading plus' => [base64_encode('+42')],
-            'padded with spaces' => [base64_encode(' 42')],
-            'hex' => [base64_encode('0x2A')],
-            'above unsigned int32' => [base64_encode('4294967296')],
-            'huge number' => [base64_encode('99999999999999999999999999')],
+            'non numeric' => [base64_encode('blogpost/abc')],
+            'zero' => [base64_encode('blogpost/0')],
+            'negative' => [base64_encode('blogpost/-5')],
+            'decimal' => [base64_encode('blogpost/4.2')],
+            'exponent' => [base64_encode('blogpost/1e3')],
+            'leading zero' => [base64_encode('blogpost/042')],
+            'leading plus' => [base64_encode('blogpost/+42')],
+            'padded with spaces' => [base64_encode('blogpost/ 42')],
+            'hex' => [base64_encode('blogpost/0x2A')],
+            'above unsigned int32' => [base64_encode('blogpost/4294967296')],
+            'huge number' => [base64_encode('blogpost/99999999999999999999999999')],
             'huge input' => [str_repeat('QQ==', 100000)],
             'huge digits' => [base64_encode(str_repeat('9', 100000))],
-            'nul byte' => [base64_encode("4\0")],
-            'binary' => [base64_encode("\xff\xfe")],
+            'nul byte' => [base64_encode("blogpost/4\0")],
+            'binary' => [base64_encode("blogpost/\xff\xfe")],
         ];
     }
 

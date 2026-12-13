@@ -29,8 +29,7 @@ use MageOS\Blog\Model\Resolver\ReadPolicy;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The deprecated raw id fields (author_id, category_ids, tag_ids, parent_id) and BlogCategory.parent
- * never name an entity the caller may not read.
+ * Nested fields never name an entity the caller may not read.
  *
  * @magentoAppArea graphql
  * @magentoDbIsolation enabled
@@ -51,9 +50,9 @@ final class HiddenIdsTest extends TestCase
         $ids = $this->seed();
         $post = ['category_ids' => [$ids['cat'], $ids['hidden-cat']], 'tag_ids' => [$ids['tag'], $ids['hidden-tag']], 'author_id' => $ids['hidden-author']];
 
-        self::assertSame([$ids['cat']], $this->resolve(Post\CategoryIdsResolver::class, $this->context(false), $post));
-        self::assertSame([$ids['tag']], $this->resolve(Post\TagIdsResolver::class, $this->context(false), $post));
-        self::assertNull($this->resolve(Post\AuthorIdResolver::class, $this->context(false), $post));
+        self::assertSame([$ids['cat']], array_column($this->resolve(Post\CategoriesResolver::class, $this->context(false), $post), 'entity_id'));
+        self::assertSame([$ids['tag']], array_column($this->resolve(Post\TagsResolver::class, $this->context(false), $post), 'entity_id'));
+        self::assertNull($this->resolve(Post\AuthorResolver::class, $this->context(false), $post));
     }
 
     public function test_a_visitor_gets_no_parent_when_the_parent_is_hidden(): void
@@ -61,10 +60,8 @@ final class HiddenIdsTest extends TestCase
         $ids = $this->seed();
         $child = ['parent_id' => $ids['hidden-cat']];
 
-        self::assertNull($this->resolve(Category\ParentIdResolver::class, $this->context(false), $child));
         self::assertNull($this->resolve(Category\ParentResolver::class, $this->context(false), $child));
-        self::assertSame($ids['cat'], $this->resolve(Category\ParentIdResolver::class, $this->context(false), ['parent_id' => $ids['cat']]));
-        self::assertSame($ids['cat'], $this->resolve(Category\ParentResolver::class, $this->context(false), ['parent_id' => $ids['cat']])['id']);
+        self::assertSame($ids['cat'], $this->resolve(Category\ParentResolver::class, $this->context(false), ['parent_id' => $ids['cat']])['entity_id']);
     }
 
     public function test_a_visitor_gets_nothing_while_the_blog_is_disabled(): void
@@ -72,8 +69,8 @@ final class HiddenIdsTest extends TestCase
         $ids = $this->seed();
         $this->setBlogEnabled(false);
 
-        self::assertSame([], $this->resolve(Post\CategoryIdsResolver::class, $this->context(false), ['category_ids' => [$ids['cat']]]));
-        self::assertNull($this->resolve(Category\ParentIdResolver::class, $this->context(false), ['parent_id' => $ids['cat']]));
+        self::assertSame([], array_column($this->resolve(Post\CategoriesResolver::class, $this->context(false), ['category_ids' => [$ids['cat']]]), 'entity_id'));
+        self::assertNull($this->resolve(Category\ParentResolver::class, $this->context(false), ['parent_id' => $ids['cat']]));
     }
 
     public function test_an_admin_with_the_acl_resources_gets_every_id(): void
@@ -82,10 +79,10 @@ final class HiddenIdsTest extends TestCase
         $post = ['category_ids' => [$ids['cat'], $ids['hidden-cat']], 'tag_ids' => [$ids['tag'], $ids['hidden-tag']], 'author_id' => $ids['hidden-author']];
         $policy = $this->adminPolicy();
 
-        self::assertSame([$ids['cat'], $ids['hidden-cat']], $this->resolve(Post\CategoryIdsResolver::class, $this->context(true), $post, $policy));
-        self::assertSame([$ids['tag'], $ids['hidden-tag']], $this->resolve(Post\TagIdsResolver::class, $this->context(true), $post, $policy));
-        self::assertSame($ids['hidden-author'], $this->resolve(Post\AuthorIdResolver::class, $this->context(true), $post, $policy));
-        self::assertSame($ids['hidden-cat'], $this->resolve(Category\ParentIdResolver::class, $this->context(true), ['parent_id' => $ids['hidden-cat']], $policy));
+        self::assertSame([$ids['cat'], $ids['hidden-cat']], array_column($this->resolve(Post\CategoriesResolver::class, $this->context(true), $post, $policy), 'entity_id'));
+        self::assertSame([$ids['tag'], $ids['hidden-tag']], array_column($this->resolve(Post\TagsResolver::class, $this->context(true), $post, $policy), 'entity_id'));
+        self::assertSame($ids['hidden-author'], $this->resolve(Post\AuthorResolver::class, $this->context(true), $post, $policy)['entity_id']);
+        self::assertSame($ids['hidden-cat'], $this->resolve(Category\ParentResolver::class, $this->context(true), ['parent_id' => $ids['hidden-cat']], $policy)['entity_id']);
     }
 
     /**

@@ -11,16 +11,22 @@ use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use MageOS\Blog\Api\AuthorRepositoryInterface;
+use MageOS\Blog\Api\Management\AuthorManagementInterface;
+use MageOS\Blog\Model\AuthorFactory;
 use MageOS\Blog\Model\Resolver\AdminAuthorization;
 use MageOS\Blog\Model\Resolver\Mapper\AuthorMapper;
+use MageOS\Blog\Model\Resolver\MutationInput;
+use MageOS\Blog\Model\Resolver\UidCodec;
 
 class UpdateResolver implements ResolverInterface
 {
     public function __construct(
-        private readonly AuthorRepositoryInterface $authorRepository,
+        private readonly AuthorManagementInterface $management,
         private readonly AuthorMapper $authorMapper,
+        private readonly AuthorFactory $factory,
+        private readonly MutationInput $mutationInput,
         private readonly AdminAuthorization $adminAuthorization,
+        private readonly UidCodec $uidCodec,
     ) {
     }
 
@@ -38,50 +44,17 @@ class UpdateResolver implements ResolverInterface
     ): array {
         $this->adminAuthorization->assertAuthorized($context, 'MageOS_Blog::author');
 
-        if (!isset($args['id'])) {
-            throw new GraphQlInputException(__('Missing "id" argument.'));
-        }
+        $id = $this->uidCodec->requireId(UidCodec::AUTHOR, (string) ($args['id'] ?? ''));
         $input = $args['input'] ?? null;
         if (!\is_array($input)) {
             throw new GraphQlInputException(__('Missing "input" argument.'));
         }
 
+        $entity = $this->factory->create(['data' => $this->mutationInput->map($input)]);
         try {
-            $author = $this->authorRepository->getById((int) $args['id']);
+            $saved = $this->management->update($id, $entity);
         } catch (NoSuchEntityException $e) {
-            throw new GraphQlNoSuchEntityException(__($e->getMessage()), $e);
-        }
-
-        if (\array_key_exists('slug', $input)) {
-            $author->setSlug((string) $input['slug']);
-        }
-        if (\array_key_exists('name', $input)) {
-            $author->setName((string) $input['name']);
-        }
-        if (\array_key_exists('bio', $input)) {
-            $author->setBio($input['bio'] === null ? null : (string) $input['bio']);
-        }
-        if (\array_key_exists('avatar', $input)) {
-            $author->setAvatar($input['avatar'] === null ? null : (string) $input['avatar']);
-        }
-        if (\array_key_exists('email', $input)) {
-            $author->setEmail($input['email'] === null ? null : (string) $input['email']);
-        }
-        if (\array_key_exists('twitter', $input)) {
-            $author->setTwitter($input['twitter'] === null ? null : (string) $input['twitter']);
-        }
-        if (\array_key_exists('linkedin', $input)) {
-            $author->setLinkedin($input['linkedin'] === null ? null : (string) $input['linkedin']);
-        }
-        if (\array_key_exists('website', $input)) {
-            $author->setWebsite($input['website'] === null ? null : (string) $input['website']);
-        }
-        if (\array_key_exists('is_active', $input) && $input['is_active'] !== null) {
-            $author->setIsActive((bool) $input['is_active']);
-        }
-
-        try {
-            $saved = $this->authorRepository->save($author);
+            throw new GraphQlNoSuchEntityException(__('The requested blog author was not found.'), $e);
         } catch (LocalizedException $e) {
             throw new GraphQlInputException(__($e->getMessage()), $e);
         }

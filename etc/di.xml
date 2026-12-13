@@ -1,6 +1,12 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- GraphQL validates mutations even when no module contributes a request type extractor. -->
+    <type name="Magento\GraphQl\Model\Backpressure\CompositeRequestTypeExtractor">
+        <arguments>
+            <argument name="extractors" xsi:type="array"/>
+        </arguments>
+    </type>
     <!-- The URL resolver requires this map even without the catalog and CMS URL rewrite modules. -->
     <type name="Magento\UrlRewriteGraphQl\Model\Resolver\UrlRewrite\UrlResolverIdentity">
         <arguments>
@@ -8,6 +14,14 @@
         </arguments>
     </type>
 
+    <preference for="MageOS\Blog\Api\Management\PostManagementInterface"
+                type="MageOS\Blog\Model\Management\PostManagement"/>
+    <preference for="MageOS\Blog\Api\Management\CategoryManagementInterface"
+                type="MageOS\Blog\Model\Management\CategoryManagement"/>
+    <preference for="MageOS\Blog\Api\Management\TagManagementInterface"
+                type="MageOS\Blog\Model\Management\TagManagement"/>
+    <preference for="MageOS\Blog\Api\Management\AuthorManagementInterface"
+                type="MageOS\Blog\Model\Management\AuthorManagement"/>
     <preference for="MageOS\Blog\Api\Data\PostInterface"
                 type="MageOS\Blog\Model\Post"/>
     <preference for="MageOS\Blog\Api\Data\CategoryInterface"

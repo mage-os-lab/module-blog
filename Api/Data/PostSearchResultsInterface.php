@@ -9,12 +9,13 @@ use Magento\Framework\Api\SearchResultsInterface;
 interface PostSearchResultsInterface extends SearchResultsInterface
 {
     /**
-     * @return PostInterface[]
+     * @return \MageOS\Blog\Api\Data\PostInterface[]
      */
     public function getItems(): array;
 
     /**
-     * @param PostInterface[] $items
+     * @param \MageOS\Blog\Api\Data\PostInterface[] $items
+     * @return \MageOS\Blog\Api\Data\PostSearchResultsInterface
      */
     public function setItems(array $items): self;
 }

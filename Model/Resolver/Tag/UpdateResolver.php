@@ -11,16 +11,22 @@ use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use MageOS\Blog\Api\TagRepositoryInterface;
+use MageOS\Blog\Api\Management\TagManagementInterface;
 use MageOS\Blog\Model\Resolver\AdminAuthorization;
 use MageOS\Blog\Model\Resolver\Mapper\TagMapper;
+use MageOS\Blog\Model\Resolver\MutationInput;
+use MageOS\Blog\Model\Resolver\UidCodec;
+use MageOS\Blog\Model\TagFactory;
 
 class UpdateResolver implements ResolverInterface
 {
     public function __construct(
-        private readonly TagRepositoryInterface $tagRepository,
+        private readonly TagManagementInterface $management,
         private readonly TagMapper $tagMapper,
+        private readonly TagFactory $factory,
+        private readonly MutationInput $mutationInput,
         private readonly AdminAuthorization $adminAuthorization,
+        private readonly UidCodec $uidCodec,
     ) {
     }
 
@@ -38,44 +44,17 @@ class UpdateResolver implements ResolverInterface
     ): array {
         $this->adminAuthorization->assertAuthorized($context, 'MageOS_Blog::tag');
 
-        if (!isset($args['id'])) {
-            throw new GraphQlInputException(__('Missing "id" argument.'));
-        }
+        $id = $this->uidCodec->requireId(UidCodec::TAG, (string) ($args['id'] ?? ''));
         $input = $args['input'] ?? null;
         if (!\is_array($input)) {
             throw new GraphQlInputException(__('Missing "input" argument.'));
         }
 
+        $entity = $this->factory->create(['data' => $this->mutationInput->map($input)]);
         try {
-            $tag = $this->tagRepository->getById((int) $args['id']);
+            $saved = $this->management->update($id, $entity);
         } catch (NoSuchEntityException $e) {
-            throw new GraphQlNoSuchEntityException(__($e->getMessage()), $e);
-        }
-
-        if (\array_key_exists('url_key', $input)) {
-            $tag->setUrlKey((string) $input['url_key']);
-        }
-        if (\array_key_exists('title', $input)) {
-            $tag->setTitle((string) $input['title']);
-        }
-        if (\array_key_exists('description', $input)) {
-            $tag->setDescription($input['description'] === null ? null : (string) $input['description']);
-        }
-        if (\array_key_exists('meta_title', $input)) {
-            $tag->setMetaTitle($input['meta_title'] === null ? null : (string) $input['meta_title']);
-        }
-        if (\array_key_exists('meta_description', $input)) {
-            $tag->setMetaDescription($input['meta_description'] === null ? null : (string) $input['meta_description']);
-        }
-        if (\array_key_exists('is_active', $input) && $input['is_active'] !== null) {
-            $tag->setIsActive((bool) $input['is_active']);
-        }
-        if (\array_key_exists('store_ids', $input) && \is_array($input['store_ids'])) {
-            $tag->setStoreIds(array_map('intval', $input['store_ids']));
-        }
-
-        try {
-            $saved = $this->tagRepository->save($tag);
+            throw new GraphQlNoSuchEntityException(__('The requested blog tag was not found.'), $e);
         } catch (LocalizedException $e) {
             throw new GraphQlInputException(__($e->getMessage()), $e);
         }

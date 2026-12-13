@@ -113,7 +113,7 @@ final class ReadVisibilityTest extends TestCase
         $result = $this->resolve(
             Post\ListResolver::class,
             $this->context(isAdmin: false),
-            ['filter' => ['id' => ['eq' => (string) $ids['draft']]]],
+            ['filter' => ['id' => ['eq' => base64_encode('blogpost/' . $ids['draft'])]]],
         );
 
         self::assertSame([], $result['items']);
@@ -149,10 +149,10 @@ final class ReadVisibilityTest extends TestCase
     {
         $ids = $this->seedPosts();
 
-        $hidden = $this->notFoundMessage(Post\DetailResolver::class, ['id' => $ids['draft']]);
-        $missing = $this->notFoundMessage(Post\DetailResolver::class, ['id' => self::MISSING_ID]);
+        $hidden = $this->notFoundMessage(Post\DetailResolver::class, ['id' => base64_encode('blogpost/' . $ids['draft'])]);
+        $missing = $this->notFoundMessage(Post\DetailResolver::class, ['id' => base64_encode('blogpost/' . self::MISSING_ID)]);
 
-        self::assertSame(str_replace((string) self::MISSING_ID, (string) $ids['draft'], $missing), $hidden);
+        self::assertSame($missing, $hidden);
     }
 
     public function test_detail_by_url_key_of_a_draft_fails_like_a_missing_post(): void
@@ -162,7 +162,7 @@ final class ReadVisibilityTest extends TestCase
         $hidden = $this->notFoundMessage(Post\DetailResolver::class, ['url_key' => 'draft']);
         $missing = $this->notFoundMessage(Post\DetailResolver::class, ['url_key' => 'no-such-post']);
 
-        self::assertSame(str_replace('no-such-post', 'draft', $missing), $hidden);
+        self::assertSame($missing, $hidden);
     }
 
     public function test_detail_by_id_of_a_post_on_another_store_is_hidden(): void
@@ -171,14 +171,14 @@ final class ReadVisibilityTest extends TestCase
 
         $this->expectException(GraphQlNoSuchEntityException::class);
 
-        $this->resolve(Post\DetailResolver::class, $this->context(isAdmin: false), ['id' => $ids['pub-store-2']]);
+        $this->resolve(Post\DetailResolver::class, $this->context(isAdmin: false), ['id' => base64_encode('blogpost/' . $ids['pub-store-2'])]);
     }
 
     public function test_detail_returns_a_published_post_visible_on_the_store(): void
     {
         $ids = $this->seedPosts();
 
-        $result = $this->resolve(Post\DetailResolver::class, $this->context(isAdmin: false), ['id' => $ids['pub-store-1']]);
+        $result = $this->resolve(Post\DetailResolver::class, $this->context(isAdmin: false), ['id' => base64_encode('blogpost/' . $ids['pub-store-1'])]);
 
         self::assertSame('pub-store-1', $result['url_key']);
     }
@@ -190,7 +190,7 @@ final class ReadVisibilityTest extends TestCase
         $result = $this->resolve(
             Post\DetailResolver::class,
             $this->context(isAdmin: true),
-            ['id' => $ids['draft']],
+            ['id' => base64_encode('blogpost/' . $ids['draft'])],
             null,
             $this->adminPolicy(),
         );
@@ -226,41 +226,41 @@ final class ReadVisibilityTest extends TestCase
 
         $this->expectException(GraphQlNoSuchEntityException::class);
 
-        $this->resolve(Category\DetailResolver::class, $this->context(isAdmin: false), ['id' => $ids['cat-inactive']]);
+        $this->resolve(Category\DetailResolver::class, $this->context(isAdmin: false), ['id' => base64_encode('blogcategory/' . $ids['cat-inactive'])]);
     }
 
     public function test_hidden_category_fails_like_a_missing_one_by_id_and_by_url_key(): void
     {
         $ids = $this->seedCategories();
 
-        $hiddenById = $this->notFoundMessage(Category\DetailResolver::class, ['id' => $ids['cat-inactive']]);
-        $missingById = $this->notFoundMessage(Category\DetailResolver::class, ['id' => self::MISSING_ID]);
+        $hiddenById = $this->notFoundMessage(Category\DetailResolver::class, ['id' => base64_encode('blogcategory/' . $ids['cat-inactive'])]);
+        $missingById = $this->notFoundMessage(Category\DetailResolver::class, ['id' => base64_encode('blogcategory/' . self::MISSING_ID)]);
         $hiddenByKey = $this->notFoundMessage(Category\DetailResolver::class, ['url_key' => 'cat-inactive']);
         $missingByKey = $this->notFoundMessage(Category\DetailResolver::class, ['url_key' => 'no-such-cat']);
 
-        self::assertSame(str_replace((string) self::MISSING_ID, (string) $ids['cat-inactive'], $missingById), $hiddenById);
-        self::assertSame(str_replace('no-such-cat', 'cat-inactive', $missingByKey), $hiddenByKey);
+        self::assertSame($missingById, $hiddenById);
+        self::assertSame($missingByKey, $hiddenByKey);
     }
 
     public function test_hidden_tag_fails_like_a_missing_one_by_id_and_by_url_key(): void
     {
         $ids = $this->seedTags();
 
-        $hiddenById = $this->notFoundMessage(Tag\DetailResolver::class, ['id' => $ids['tag-inactive']]);
-        $missingById = $this->notFoundMessage(Tag\DetailResolver::class, ['id' => self::MISSING_ID]);
+        $hiddenById = $this->notFoundMessage(Tag\DetailResolver::class, ['id' => base64_encode('blogtag/' . $ids['tag-inactive'])]);
+        $missingById = $this->notFoundMessage(Tag\DetailResolver::class, ['id' => base64_encode('blogtag/' . self::MISSING_ID)]);
         $hiddenByKey = $this->notFoundMessage(Tag\DetailResolver::class, ['url_key' => 'tag-inactive']);
         $missingByKey = $this->notFoundMessage(Tag\DetailResolver::class, ['url_key' => 'no-such-tag']);
 
-        self::assertSame(str_replace((string) self::MISSING_ID, (string) $ids['tag-inactive'], $missingById), $hiddenById);
-        self::assertSame(str_replace('no-such-tag', 'tag-inactive', $missingByKey), $hiddenByKey);
+        self::assertSame($missingById, $hiddenById);
+        self::assertSame($missingByKey, $hiddenByKey);
     }
 
     public function test_hidden_author_fails_like_a_missing_one_by_id_and_by_slug(): void
     {
         $ids = $this->seedAuthors();
 
-        $hiddenById = $this->notFoundMessage(Author\DetailResolver::class, ['id' => $ids['inactive-author']]);
-        $missingById = $this->notFoundMessage(Author\DetailResolver::class, ['id' => self::MISSING_ID]);
+        $hiddenById = $this->notFoundMessage(Author\DetailResolver::class, ['id' => base64_encode('blogauthor/' . $ids['inactive-author'])]);
+        $missingById = $this->notFoundMessage(Author\DetailResolver::class, ['id' => base64_encode('blogauthor/' . self::MISSING_ID)]);
         $hiddenBySlug = $this->notFoundMessage(Author\DetailResolver::class, ['slug' => 'inactive-author']);
         $missingBySlug = $this->notFoundMessage(Author\DetailResolver::class, ['slug' => 'no-such-author']);
 
@@ -268,7 +268,7 @@ final class ReadVisibilityTest extends TestCase
             str_replace((string) self::MISSING_ID, (string) $ids['inactive-author'], $missingById),
             $hiddenById
         );
-        self::assertSame(str_replace('no-such-author', 'inactive-author', $missingBySlug), $hiddenBySlug);
+        self::assertSame($missingBySlug, $hiddenBySlug);
     }
 
     public function test_visitor_lists_only_active_tags_visible_on_the_store(): void
@@ -286,7 +286,7 @@ final class ReadVisibilityTest extends TestCase
 
         $this->expectException(GraphQlNoSuchEntityException::class);
 
-        $this->resolve(Tag\DetailResolver::class, $this->context(isAdmin: false), ['id' => $ids['tag-store-2']]);
+        $this->resolve(Tag\DetailResolver::class, $this->context(isAdmin: false), ['id' => base64_encode('blogtag/' . $ids['tag-store-2'])]);
     }
 
     public function test_visitor_lists_only_active_authors(): void
@@ -344,7 +344,7 @@ final class ReadVisibilityTest extends TestCase
 
         $this->expectException(GraphQlNoSuchEntityException::class);
 
-        $this->resolve(Post\DetailResolver::class, $this->context(isAdmin: false), ['id' => $ids['pub-store-1']]);
+        $this->resolve(Post\DetailResolver::class, $this->context(isAdmin: false), ['id' => base64_encode('blogpost/' . $ids['pub-store-1'])]);
     }
 
     public function test_admin_still_lists_while_the_blog_is_disabled(): void
@@ -380,7 +380,8 @@ final class ReadVisibilityTest extends TestCase
 
         $result = $this->resolveUrl(EntityUrl::class, 'blog/pub-store-1');
 
-        self::assertSame($ids['pub-store-1'], (int) $result['id']);
+        self::assertNull($result['id']);
+        self::assertSame(base64_encode('blogpost/' . $ids['pub-store-1']), $result['entity_uid']);
         self::assertSame('BLOG_POST', $result['type']);
     }
 
@@ -489,7 +490,7 @@ final class ReadVisibilityTest extends TestCase
 
         $result = $this->resolveUrl(Route::class, 'blog/pub-store-1');
 
-        self::assertSame($ids['pub-store-1'], (int) $result['id']);
+        self::assertSame(base64_encode('blogpost/' . $ids['pub-store-1']), $result['id']);
         self::assertSame('BLOG_POST', $result['type']);
         self::assertSame('pub-store-1', $result['url_key']);
         self::assertSame(0, $result['redirect_code']);
@@ -506,11 +507,11 @@ final class ReadVisibilityTest extends TestCase
         $tag = $this->resolveUrl(Route::class, 'blog/tag/tag-active');
         $author = $this->resolveUrl(Route::class, 'blog/author/active-author');
 
-        self::assertSame($categories['cat-active'], (int) $category['id']);
+        self::assertSame(base64_encode('blogcategory/' . $categories['cat-active']), $category['id']);
         self::assertSame('BlogCategory', $this->routableType($category));
-        self::assertSame($tags['tag-active'], (int) $tag['id']);
+        self::assertSame(base64_encode('blogtag/' . $tags['tag-active']), $tag['id']);
         self::assertSame('BlogTag', $this->routableType($tag));
-        self::assertSame($authors['active-author'], (int) $author['id']);
+        self::assertSame(base64_encode('blogauthor/' . $authors['active-author']), $author['id']);
         self::assertSame('BlogAuthor', $this->routableType($author));
     }
 
@@ -583,8 +584,8 @@ final class ReadVisibilityTest extends TestCase
         $this->setBlogEnabled(false);
         $published = $this->resolve(Route::class, $this->context(isAdmin: true), ['url' => 'blog/pub-store-1']);
 
-        self::assertSame($ids['draft'], (int) $draft['id']);
-        self::assertSame($ids['pub-store-1'], (int) $published['id']);
+        self::assertSame(base64_encode('blogpost/' . $ids['draft']), $draft['id']);
+        self::assertSame(base64_encode('blogpost/' . $ids['pub-store-1']), $published['id']);
     }
 
     public function test_route_follows_a_redirect_from_an_old_slug_to_a_published_post(): void
@@ -600,7 +601,7 @@ final class ReadVisibilityTest extends TestCase
         self::assertSame(301, $result['redirect_code']);
         // The old slug's 301 points at the post's current URL, and core reports that as the target.
         self::assertSame('blog/pub-store-1-renamed', $result['relative_url']);
-        self::assertSame($ids['pub-store-1'], (int) $result['id']);
+        self::assertSame(base64_encode('blogpost/' . $ids['pub-store-1']), $result['id']);
     }
 
     public function test_route_hides_the_old_slug_of_a_post_that_is_no_longer_published(): void
@@ -619,7 +620,7 @@ final class ReadVisibilityTest extends TestCase
     {
         $ids = $this->seedAuthors();
 
-        $asVisitor = $this->resolve(Author\DetailResolver::class, $this->context(isAdmin: false), ['id' => $ids['active-author']]);
+        $asVisitor = $this->resolve(Author\DetailResolver::class, $this->context(isAdmin: false), ['id' => base64_encode('blogauthor/' . $ids['active-author'])]);
         $asAdmin = $this->resolveEmail($this->context(isAdmin: true), $asVisitor, $this->adminPolicy());
 
         self::assertSame('active-author@example.com', $asVisitor['email'], 'The mapper still carries it for the field resolver.');
@@ -627,33 +628,32 @@ final class ReadVisibilityTest extends TestCase
         self::assertSame('active-author@example.com', $asAdmin);
     }
 
-    public function test_detail_by_uid_returns_what_a_visitor_may_read_and_the_uid_round_trips(): void
+    public function test_detail_by_typed_id_returns_what_a_visitor_may_read_and_the_uid_round_trips(): void
     {
         $ids = $this->seedPosts();
-        $uid = base64_encode((string) $ids['pub-all']);
+        $uid = base64_encode('blogpost/' . $ids['pub-all']);
 
-        $result = $this->resolve(Post\DetailResolver::class, $this->context(isAdmin: false), ['uid' => $uid]);
+        $result = $this->resolve(Post\DetailResolver::class, $this->context(isAdmin: false), ['id' => $uid]);
 
-        self::assertSame($uid, $result['uid']);
-        self::assertSame($ids['pub-all'], $result['id']);
+        self::assertSame($uid, $result['id']);
     }
 
     public function test_hidden_missing_and_invalid_uids_fail_with_one_and_the_same_post_error(): void
     {
         $ids = $this->seedPosts();
         $hiddenUids = [
-            'draft' => base64_encode((string) $ids['draft']),
-            'scheduled' => base64_encode((string) $ids['scheduled']),
-            'archived' => base64_encode((string) $ids['archived']),
-            'other store' => base64_encode((string) $ids['pub-store-2']),
+            'draft' => base64_encode('blogpost/' . $ids['draft']),
+            'scheduled' => base64_encode('blogpost/' . $ids['scheduled']),
+            'archived' => base64_encode('blogpost/' . $ids['archived']),
+            'other store' => base64_encode('blogpost/' . $ids['pub-store-2']),
         ];
-        $missing = $this->notFoundMessage(Post\DetailResolver::class, ['uid' => base64_encode((string) self::MISSING_ID)]);
+        $missing = $this->notFoundMessage(Post\DetailResolver::class, ['id' => base64_encode('blogpost/' . self::MISSING_ID)]);
 
         foreach ($hiddenUids as $uid) {
-            self::assertSame($missing, $this->notFoundMessage(Post\DetailResolver::class, ['uid' => $uid]));
+            self::assertSame($missing, $this->notFoundMessage(Post\DetailResolver::class, ['id' => $uid]));
         }
         foreach (['!!!', (string) $ids['draft'], base64_encode('-1'), base64_encode('0'), 'MQ', 'MQ==='] as $invalid) {
-            self::assertSame($missing, $this->notFoundMessage(Post\DetailResolver::class, ['uid' => $invalid]));
+            self::assertSame($missing, $this->notFoundMessage(Post\DetailResolver::class, ['id' => $invalid]));
         }
     }
 
@@ -663,30 +663,30 @@ final class ReadVisibilityTest extends TestCase
         $tags = $this->seedTags();
         $authors = $this->seedAuthors();
         $cases = [
-            [Category\DetailResolver::class, $categories['cat-inactive'], $categories['cat-store-2']],
-            [Tag\DetailResolver::class, $tags['tag-inactive'], $tags['tag-store-2']],
-            [Author\DetailResolver::class, $authors['inactive-author'], $authors['inactive-author']],
+            [Category\DetailResolver::class, 'blogcategory/', $categories['cat-inactive'], $categories['cat-store-2']],
+            [Tag\DetailResolver::class, 'blogtag/', $tags['tag-inactive'], $tags['tag-store-2']],
+            [Author\DetailResolver::class, 'blogauthor/', $authors['inactive-author'], $authors['inactive-author']],
         ];
 
-        foreach ($cases as [$resolver, $hiddenId, $otherStoreId]) {
-            $missing = $this->notFoundMessage($resolver, ['uid' => base64_encode((string) self::MISSING_ID)]);
+        foreach ($cases as [$resolver, $prefix, $hiddenId, $otherStoreId]) {
+            $missing = $this->notFoundMessage($resolver, ['id' => base64_encode($prefix . self::MISSING_ID)]);
 
-            self::assertSame($missing, $this->notFoundMessage($resolver, ['uid' => base64_encode((string) $hiddenId)]));
-            self::assertSame($missing, $this->notFoundMessage($resolver, ['uid' => base64_encode((string) $otherStoreId)]));
-            self::assertSame($missing, $this->notFoundMessage($resolver, ['uid' => 'not-a-uid']));
-            self::assertSame($missing, $this->notFoundMessage($resolver, ['uid' => (string) $hiddenId]));
+            self::assertSame($missing, $this->notFoundMessage($resolver, ['id' => base64_encode($prefix . $hiddenId)]));
+            self::assertSame($missing, $this->notFoundMessage($resolver, ['id' => base64_encode($prefix . $otherStoreId)]));
+            self::assertSame($missing, $this->notFoundMessage($resolver, ['id' => 'not-a-uid']));
+            self::assertSame($missing, $this->notFoundMessage($resolver, ['id' => (string) $hiddenId]));
         }
     }
 
     public function test_visitor_cannot_read_a_published_post_by_uid_while_the_blog_is_disabled(): void
     {
         $ids = $this->seedPosts();
-        $missing = $this->notFoundMessage(Post\DetailResolver::class, ['uid' => base64_encode((string) self::MISSING_ID)]);
+        $missing = $this->notFoundMessage(Post\DetailResolver::class, ['id' => base64_encode('blogpost/' . self::MISSING_ID)]);
         $this->setBlogEnabled(false);
 
         self::assertSame(
             $missing,
-            $this->notFoundMessage(Post\DetailResolver::class, ['uid' => base64_encode((string) $ids['pub-all'])]),
+            $this->notFoundMessage(Post\DetailResolver::class, ['id' => base64_encode('blogpost/' . $ids['pub-all'])]),
         );
     }
 
@@ -697,12 +697,12 @@ final class ReadVisibilityTest extends TestCase
         $result = $this->resolve(
             Post\DetailResolver::class,
             $this->context(isAdmin: true),
-            ['uid' => base64_encode((string) $ids['draft'])],
+            ['id' => base64_encode('blogpost/' . $ids['draft'])],
             null,
             $this->adminPolicy(),
         );
 
-        self::assertSame($ids['draft'], $result['id']);
+        self::assertSame(base64_encode('blogpost/' . $ids['draft']), $result['id']);
     }
 
     /**

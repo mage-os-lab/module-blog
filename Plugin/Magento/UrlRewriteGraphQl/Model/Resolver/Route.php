@@ -87,7 +87,7 @@ class Route
             return $result;
         }
 
-        return $this->readability->canRead($type, (int) ($result['id'] ?? 0), $context) ? $result : null;
+        return $this->readability->canRead($type, (int) ($result['entity_id'] ?? 0), $context) ? $result : null;
     }
 
     /**

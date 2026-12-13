@@ -26,6 +26,7 @@ use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
+use MageOS\Blog\Model\Resolver\UidCodec;
 use MageOS\Blog\Model\Resolver\UrlResolver\BlogPageLocator;
 use MageOS\Blog\Model\Resolver\UrlResolver\UrlEntityReadability;
 use MageOS\Blog\Plugin\Magento\UrlRewriteGraphQl\Model\Resolver\EntityUrl;
@@ -85,7 +86,7 @@ final class EntityUrlTest extends TestCase
      */
     #[Test]
     #[DataProvider('blogTypes')]
-    public function a_readable_entity_is_returned_untouched(
+    public function a_readable_blog_entity_uses_a_typed_entity_uid(
         string $type,
         string $repository,
         string $entityClass,
@@ -96,7 +97,9 @@ final class EntityUrlTest extends TestCase
         $this->policy->method($policyMethod)->with($this->context, $entity)->willReturn(true);
         $result = $this->rewriteResult($type, 7);
 
-        self::assertSame($result, $this->resolve($result));
+        $resolved = $this->resolve($result);
+        self::assertNull($resolved['id']);
+        self::assertSame(base64_encode(str_replace('_', '', strtolower($type)) . '/7'), $resolved['entity_uid']);
     }
 
     /**
@@ -252,7 +255,7 @@ final class EntityUrlTest extends TestCase
         self::assertSame($type, $result['type']);
         self::assertSame('nieuws/zoeken?q=hello', $result['relative_url']);
         self::assertSame(0, $result['redirect_code']);
-        self::assertSame((new Uid())->encode('0'), $result['entity_uid']);
+        self::assertNull($result['entity_uid']);
     }
 
     #[Test]
@@ -360,7 +363,7 @@ final class EntityUrlTest extends TestCase
             new UrlEntityReadability($this->posts, $this->categories, $this->tags, $this->authors, $this->policy),
             $this->policy,
             new BlogPageLocator($urlFinder, $storeManager),
-            new Uid(),
+            new UidCodec(new Uid()),
         );
 
         return $plugin->aroundResolve(

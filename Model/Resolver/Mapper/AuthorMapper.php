@@ -19,8 +19,8 @@ class AuthorMapper
     public function toArray(AuthorInterface $author): array
     {
         return [
-            'id' => $author->getAuthorId(),
-            'uid' => $this->uidCodec->encode((int) $author->getAuthorId()),
+            'entity_id' => $author->getAuthorId(),
+            'id' => $this->uidCodec->encode(UidCodec::AUTHOR, (int) $author->getAuthorId()),
             'slug' => $author->getSlug(),
             'name' => $author->getName(),
             'bio' => $author->getBio(),

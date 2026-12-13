@@ -20,8 +20,8 @@ class PostMapper
     public function toArray(PostInterface $post): array
     {
         return [
-            'id' => $post->getPostId(),
-            'uid' => $this->uidCodec->encode((int) $post->getPostId()),
+            'entity_id' => $post->getPostId(),
+            'id' => $this->uidCodec->encode(UidCodec::POST, (int) $post->getPostId()),
             'url_key' => $post->getUrlKey(),
             'title' => $post->getTitle(),
             'content' => $post->getContent(),
@@ -31,7 +31,6 @@ class PostMapper
             'author_id' => $post->getAuthorId(),
             'publish_date' => $post->getPublishDate(),
             'reading_time' => $post->getReadingTime(),
-            'views_count' => $post->getViewsCount(),
             'status' => strtoupper(BlogPostStatus::from($post->getStatus())->name),
             'meta_title' => $post->getMetaTitle(),
             'meta_description' => $post->getMetaDescription(),
@@ -41,7 +40,6 @@ class PostMapper
             'og_description' => $post->getOgDescription(),
             'og_image' => $post->getOgImage(),
             'og_type' => $post->getOgType(),
-            'store_ids' => $post->getStoreIds(),
             'category_ids' => $post->getCategoryIds(),
             'tag_ids' => $post->getTagIds(),
         ];

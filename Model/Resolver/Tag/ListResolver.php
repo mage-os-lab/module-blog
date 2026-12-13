@@ -9,13 +9,12 @@ use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
-use MageOS\Blog\Model\Resolver\Hydrator\LinkHydrator;
 use MageOS\Blog\Model\Resolver\Mapper\TagMapper;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
 use MageOS\Blog\Model\Resolver\RelationFilterGuard;
 use MageOS\Blog\Model\Resolver\SearchCriteria\FilterBuilder;
-use MageOS\Blog\Model\Resolver\SearchCriteria\FilterKeyNormalizer;
 use MageOS\Blog\Model\Resolver\SearchCriteria\PageArguments;
+use MageOS\Blog\Model\Resolver\UidCodec;
 
 class ListResolver implements ResolverInterface
 {
@@ -24,16 +23,8 @@ class ListResolver implements ResolverInterface
         'title' => 'title',
         'url_key' => 'url_key',
         'is_active' => 'is_active',
-        'store_id' => TagInterface::STORE_IDS,
+        'store' => TagInterface::STORE_IDS,
     ];
-
-    /** Unsuffixed filter key => the legacy `*_id` key it is the same filter as. */
-    private const FILTER_KEY_ALIASES = [
-        'store' => 'store_id',
-    ];
-
-    /** Filter keys that name another blog entity the caller may not be allowed to read. */
-    private const RELATION_FILTERS = [];
 
     private const SORT_FIELD_MAP = [
         'title' => 'title',
@@ -46,8 +37,6 @@ class ListResolver implements ResolverInterface
         private readonly TagMapper $tagMapper,
         private readonly ReadPolicy $readPolicy,
         private readonly PageArguments $pageArguments,
-        private readonly LinkHydrator $linkHydrator,
-        private readonly FilterKeyNormalizer $filterKeyNormalizer,
         private readonly RelationFilterGuard $relationFilterGuard,
     ) {
     }
@@ -65,11 +54,15 @@ class ListResolver implements ResolverInterface
         ?array $args = null,
     ): array {
         $args ??= [];
-        $filter = isset($args['filter']) && \is_array($args['filter']) ? $args['filter'] : null;
-        if ($filter !== null) {
-            $filter = $this->filterKeyNormalizer->normalize($filter, self::FILTER_KEY_ALIASES);
-            $filter = $this->relationFilterGuard->restrict($context, $filter, self::RELATION_FILTERS);
-        }
+        $required = $this->readPolicy->tagListFilters($context);
+        $filter = isset($args['filter']) && \is_array($args['filter'])
+            ? $this->relationFilterGuard->restrict(
+                $context,
+                $args['filter'],
+                UidCodec::TAG,
+                $required[TagInterface::STORE_IDS] ?? null,
+            )
+            : null;
         $sort = isset($args['sort']) && \is_array($args['sort']) ? $args['sort'] : null;
         ['pageSize' => $pageSize, 'currentPage' => $currentPage] = $this->pageArguments->normalize($args);
 
@@ -79,19 +72,15 @@ class ListResolver implements ResolverInterface
             $pageSize,
             $currentPage,
             self::FILTER_FIELD_MAP + self::SORT_FIELD_MAP,
-            $this->readPolicy->tagListFilters($context),
+            $required,
         );
 
         $results = $this->tagRepository->getList($searchCriteria);
         $total = $results->getTotalCount();
 
-        // After the read policy filtered the page, so links are only loaded for what the caller may see.
-        $entities = $results->getItems();
-        $this->linkHydrator->hydrateTags($entities);
-
         $items = array_map(
             fn ($entity) => $this->tagMapper->toArray($entity),
-            $entities,
+            $results->getItems(),
         );
 
         return [

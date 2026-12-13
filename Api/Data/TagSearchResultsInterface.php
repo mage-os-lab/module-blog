@@ -9,12 +9,13 @@ use Magento\Framework\Api\SearchResultsInterface;
 interface TagSearchResultsInterface extends SearchResultsInterface
 {
     /**
-     * @return TagInterface[]
+     * @return \MageOS\Blog\Api\Data\TagInterface[]
      */
     public function getItems(): array;
 
     /**
-     * @param TagInterface[] $items
+     * @param \MageOS\Blog\Api\Data\TagInterface[] $items
+     * @return \MageOS\Blog\Api\Data\TagSearchResultsInterface
      */
     public function setItems(array $items): self;
 }

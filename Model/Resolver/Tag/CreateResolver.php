@@ -9,17 +9,19 @@ use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use MageOS\Blog\Api\TagRepositoryInterface;
+use MageOS\Blog\Api\Management\TagManagementInterface;
 use MageOS\Blog\Model\Resolver\AdminAuthorization;
 use MageOS\Blog\Model\Resolver\Mapper\TagMapper;
+use MageOS\Blog\Model\Resolver\MutationInput;
 use MageOS\Blog\Model\TagFactory;
 
 class CreateResolver implements ResolverInterface
 {
     public function __construct(
-        private readonly TagFactory $tagFactory,
-        private readonly TagRepositoryInterface $tagRepository,
+        private readonly TagManagementInterface $management,
         private readonly TagMapper $tagMapper,
+        private readonly TagFactory $factory,
+        private readonly MutationInput $mutationInput,
         private readonly AdminAuthorization $adminAuthorization,
     ) {
     }
@@ -43,32 +45,9 @@ class CreateResolver implements ResolverInterface
             throw new GraphQlInputException(__('Missing "input" argument.'));
         }
 
-        $tag = $this->tagFactory->create();
-
-        if (\array_key_exists('url_key', $input)) {
-            $tag->setUrlKey((string) $input['url_key']);
-        }
-        if (\array_key_exists('title', $input)) {
-            $tag->setTitle((string) $input['title']);
-        }
-        if (\array_key_exists('description', $input)) {
-            $tag->setDescription($input['description'] === null ? null : (string) $input['description']);
-        }
-        if (\array_key_exists('meta_title', $input)) {
-            $tag->setMetaTitle($input['meta_title'] === null ? null : (string) $input['meta_title']);
-        }
-        if (\array_key_exists('meta_description', $input)) {
-            $tag->setMetaDescription($input['meta_description'] === null ? null : (string) $input['meta_description']);
-        }
-        if (\array_key_exists('is_active', $input) && $input['is_active'] !== null) {
-            $tag->setIsActive((bool) $input['is_active']);
-        }
-        if (\array_key_exists('store_ids', $input) && \is_array($input['store_ids'])) {
-            $tag->setStoreIds(array_map('intval', $input['store_ids']));
-        }
-
+        $entity = $this->factory->create(['data' => $this->mutationInput->map($input)]);
         try {
-            $saved = $this->tagRepository->save($tag);
+            $saved = $this->management->create($entity);
         } catch (LocalizedException $e) {
             throw new GraphQlInputException(__($e->getMessage()), $e);
         }

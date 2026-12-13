@@ -8,7 +8,6 @@ use GraphQL\Language\AST\OperationDefinitionNode;
 use Magento\Framework\App\Config\MutableScopeConfigInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\GraphQl\Config\Element\Field;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\Framework\ObjectManagerInterface;
@@ -37,7 +36,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The relation filters of the post, category and tag lists (category, tag, author, store, parent)
- * must work against the database, accept both spellings of a key, and never let a visitor read or
+ * must work against the database, accept opaque IDs, and never let a visitor read or
  * detect an entity the storefront hides.
  *
  * @magentoAppArea graphql
@@ -62,105 +61,86 @@ final class FilterKeysTest extends TestCase
         }
     }
 
-    public function test_posts_filter_by_category_id_and_by_category(): void
+    public function test_posts_filter_by_category(): void
     {
         $seed = $this->seed();
 
-        foreach (['category_id', 'category'] as $key) {
-            $result = $this->listPosts([$key => ['eq' => (string) $seed['cat']]]);
-            self::assertEqualsCanonicalizing(['in-cat', 'in-cat-and-tag'], $this->urlKeys($result), $key);
-            self::assertSame(2, $result['total_count'], $key);
-        }
+        $result = $this->listPosts(['category' => ['eq' => base64_encode('blogcategory/' . $seed['cat'])]]);
+        self::assertEqualsCanonicalizing(['in-cat', 'in-cat-and-tag'], $this->urlKeys($result));
+        self::assertSame(2, $result['total_count']);
     }
 
-    public function test_posts_filter_by_tag_id_and_by_tag(): void
+    public function test_posts_filter_by_tag(): void
     {
         $seed = $this->seed();
 
-        foreach (['tag_id', 'tag'] as $key) {
-            $result = $this->listPosts([$key => ['eq' => (string) $seed['tag']]]);
-            self::assertEqualsCanonicalizing(['in-tag', 'in-cat-and-tag'], $this->urlKeys($result), $key);
-        }
+        $result = $this->listPosts(['tag' => ['eq' => base64_encode('blogtag/' . $seed['tag'])]]);
+        self::assertEqualsCanonicalizing(['in-tag', 'in-cat-and-tag'], $this->urlKeys($result));
     }
 
     public function test_a_post_in_two_matching_categories_is_listed_and_counted_once(): void
     {
         $seed = $this->seed();
 
-        $result = $this->listPosts(['category' => ['in' => [(string) $seed['cat'], (string) $seed['cat2']]]]);
+        $result = $this->listPosts(['category' => ['in' => [base64_encode('blogcategory/' . $seed['cat']), base64_encode('blogcategory/' . $seed['cat2'])]]]);
 
         self::assertSame(1, array_count_values($this->urlKeys($result))['in-cat-and-tag']);
         self::assertSame(\count($result['items']), $result['total_count']);
     }
 
-    public function test_posts_filter_by_author_id_and_by_author(): void
+    public function test_posts_filter_by_author(): void
     {
         $seed = $this->seed();
 
-        foreach (['author_id', 'author'] as $key) {
-            $result = $this->listPosts([$key => ['eq' => (string) $seed['author']]]);
-            self::assertSame(['by-author'], $this->urlKeys($result), $key);
-        }
+        $result = $this->listPosts(['author' => ['eq' => base64_encode('blogauthor/' . $seed['author'])]]);
+        self::assertSame(['by-author'], $this->urlKeys($result));
     }
 
-    public function test_posts_filter_by_store_id_and_by_store(): void
+    public function test_posts_filter_by_store(): void
     {
         // "On store 2" is the module-wide rule: assigned to it, assigned to All Store Views, or to no store.
-        $second = $this->secondStoreId();
+        $second = $this->objectManager->get(StoreManagerInterface::class)->getStore($this->secondStoreId())->getCode();
         $this->seed();
         $this->savePost('only-store-1', [], [], [1]);
 
-        foreach (['store_id', 'store'] as $key) {
-            $keys = $this->urlKeys($this->listPosts([$key => ['eq' => (string) $second]], $this->context(isAdmin: true), $this->adminPolicy()));
-            self::assertContains('only-store-2', $keys, $key);
-            self::assertContains('in-cat', $keys, $key . ': an All Store Views post is on store 2 too');
-            self::assertNotContains('only-store-1', $keys, $key);
-        }
+        $keys = $this->urlKeys($this->listPosts(['store' => ['eq' => $second]], $this->context(isAdmin: true), $this->adminPolicy()));
+        self::assertContains('only-store-2', $keys);
+        self::assertContains('in-cat', $keys, 'An All Store Views post is on store 2 too');
+        self::assertNotContains('only-store-1', $keys);
     }
 
-    public function test_both_spellings_are_rejected(): void
+    public function test_categories_and_tags_filter_by_store_code(): void
     {
-        $this->expectException(GraphQlInputException::class);
-
-        $this->listPosts(['category' => ['eq' => '1'], 'category_id' => ['eq' => '1']]);
-    }
-
-    public function test_categories_and_tags_filter_by_store_and_store_id(): void
-    {
-        $second = $this->secondStoreId();
+        $second = $this->objectManager->get(StoreManagerInterface::class)->getStore($this->secondStoreId())->getCode();
         $this->seed();
         $this->saveCategory('cat-store-1', true, [1]);
         $this->saveTag('tag-store-1', true, [1]);
 
-        foreach (['store_id', 'store'] as $key) {
-            $cats = $this->urlKeys($this->resolve(Category\ListResolver::class, $this->context(isAdmin: true), ['filter' => [$key => ['eq' => (string) $second]]], $this->adminPolicy()));
-            self::assertContains('cat-store-2', $cats, $key);
-            self::assertContains('cat', $cats, $key . ': an All Store Views category is on store 2 too');
-            self::assertNotContains('cat-store-1', $cats, $key);
+        $cats = $this->urlKeys($this->resolve(Category\ListResolver::class, $this->context(isAdmin: true), ['filter' => ['store' => ['eq' => $second]]], $this->adminPolicy()));
+        self::assertContains('cat-store-2', $cats);
+        self::assertContains('cat', $cats, 'An All Store Views category is on store 2 too');
+        self::assertNotContains('cat-store-1', $cats);
 
-            $tags = $this->urlKeys($this->resolve(Tag\ListResolver::class, $this->context(isAdmin: true), ['filter' => [$key => ['eq' => (string) $second]]], $this->adminPolicy()));
-            self::assertContains('tag-store-2', $tags, $key);
-            self::assertContains('tag-a', $tags, $key . ': an All Store Views tag is on store 2 too');
-            self::assertNotContains('tag-store-1', $tags, $key);
-        }
+        $tags = $this->urlKeys($this->resolve(Tag\ListResolver::class, $this->context(isAdmin: true), ['filter' => ['store' => ['eq' => $second]]], $this->adminPolicy()));
+        self::assertContains('tag-store-2', $tags);
+        self::assertContains('tag-a', $tags, 'An All Store Views tag is on store 2 too');
+        self::assertNotContains('tag-store-1', $tags);
     }
 
-    public function test_categories_filter_by_parent_id_and_by_parent(): void
+    public function test_categories_filter_by_parent(): void
     {
         $seed = $this->seed();
 
-        foreach (['parent_id', 'parent'] as $key) {
-            $result = $this->resolve(Category\ListResolver::class, $this->context(isAdmin: false), ['filter' => [$key => ['eq' => (string) $seed['cat']]]]);
-            self::assertSame(['child-of-cat'], $this->urlKeys($result), $key);
-        }
+        $result = $this->resolve(Category\ListResolver::class, $this->context(isAdmin: false), ['filter' => ['parent' => ['eq' => base64_encode('blogcategory/' . $seed['cat'])]]]);
+        self::assertSame(['child-of-cat'], $this->urlKeys($result));
     }
 
     public function test_visitor_filtering_by_a_hidden_category_gets_the_same_empty_result_as_a_missing_id(): void
     {
         $seed = $this->seed();
 
-        $hidden = $this->listPosts(['category' => ['eq' => (string) $seed['cat-hidden']]]);
-        $missing = $this->listPosts(['category' => ['eq' => (string) self::MISSING_ID]]);
+        $hidden = $this->listPosts(['category' => ['eq' => base64_encode('blogcategory/' . $seed['cat-hidden'])]]);
+        $missing = $this->listPosts(['category' => ['eq' => base64_encode('blogcategory/' . self::MISSING_ID)]]);
 
         self::assertSame([], $hidden['items']);
         self::assertSame($missing, $hidden);
@@ -170,9 +150,9 @@ final class FilterKeysTest extends TestCase
     {
         $seed = $this->seed();
 
-        $hidden = $this->listPosts(['tag_id' => ['eq' => (string) $seed['tag-hidden']]]);
+        $hidden = $this->listPosts(['tag' => ['eq' => base64_encode('blogtag/' . $seed['tag-hidden'])]]);
 
-        self::assertSame($this->listPosts(['tag_id' => ['eq' => (string) self::MISSING_ID]]), $hidden);
+        self::assertSame($this->listPosts(['tag' => ['eq' => base64_encode('blogtag/' . self::MISSING_ID)]]), $hidden);
         self::assertSame([], $hidden['items']);
     }
 
@@ -180,9 +160,9 @@ final class FilterKeysTest extends TestCase
     {
         $seed = $this->seed();
 
-        $hidden = $this->listPosts(['author' => ['eq' => (string) $seed['author-hidden']]]);
+        $hidden = $this->listPosts(['author' => ['eq' => base64_encode('blogauthor/' . $seed['author-hidden'])]]);
 
-        self::assertSame($this->listPosts(['author' => ['eq' => (string) self::MISSING_ID]]), $hidden);
+        self::assertSame($this->listPosts(['author' => ['eq' => base64_encode('blogauthor/' . self::MISSING_ID)]]), $hidden);
         self::assertSame([], $hidden['items']);
     }
 
@@ -190,7 +170,7 @@ final class FilterKeysTest extends TestCase
     {
         $seed = $this->seed();
 
-        $result = $this->listPosts(['category' => ['in' => [(string) $seed['cat-hidden'], (string) $seed['cat']]]]);
+        $result = $this->listPosts(['category' => ['in' => [base64_encode('blogcategory/' . $seed['cat-hidden']), base64_encode('blogcategory/' . $seed['cat'])]]]);
 
         self::assertEqualsCanonicalizing(['in-cat', 'in-cat-and-tag'], $this->urlKeys($result));
     }
@@ -199,8 +179,8 @@ final class FilterKeysTest extends TestCase
     {
         $seed = $this->seed();
 
-        $hidden = $this->resolve(Category\ListResolver::class, $this->context(isAdmin: false), ['filter' => ['parent' => ['eq' => (string) $seed['cat-hidden']]]]);
-        $missing = $this->resolve(Category\ListResolver::class, $this->context(isAdmin: false), ['filter' => ['parent' => ['eq' => (string) self::MISSING_ID]]]);
+        $hidden = $this->resolve(Category\ListResolver::class, $this->context(isAdmin: false), ['filter' => ['parent' => ['eq' => base64_encode('blogcategory/' . $seed['cat-hidden'])]]]);
+        $missing = $this->resolve(Category\ListResolver::class, $this->context(isAdmin: false), ['filter' => ['parent' => ['eq' => base64_encode('blogcategory/' . self::MISSING_ID)]]]);
 
         self::assertSame([], $hidden['items']);
         self::assertSame($missing, $hidden);
@@ -212,7 +192,7 @@ final class FilterKeysTest extends TestCase
 
         $result = $this->listPosts([
             'status' => ['eq' => (string) BlogPostStatus::Draft->value],
-            'category' => ['eq' => (string) $seed['cat']],
+            'category' => ['eq' => base64_encode('blogcategory/' . $seed['cat'])],
         ]);
 
         self::assertSame([], $result['items']);
@@ -223,7 +203,7 @@ final class FilterKeysTest extends TestCase
         $seed = $this->seed();
 
         $result = $this->listPosts(
-            ['category' => ['eq' => (string) $seed['cat-hidden']]],
+            ['category' => ['eq' => base64_encode('blogcategory/' . $seed['cat-hidden'])]],
             $this->context(isAdmin: true),
             $this->adminPolicy(),
         );

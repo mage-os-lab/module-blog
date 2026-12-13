@@ -19,6 +19,7 @@
         "magento/module-ui": "*",
         "magento/module-url-rewrite": "*",
         "magento/module-url-rewrite-graph-ql": "*",
+        "magento/module-webapi": "*",
         "magento/module-widget": "*"
     },
     "suggest": {

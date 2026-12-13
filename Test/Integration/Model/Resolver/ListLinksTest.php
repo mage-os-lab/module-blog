@@ -53,7 +53,7 @@ final class ListLinksTest extends TestCase
         }
     }
 
-    public function test_list_items_carry_their_category_tag_and_store_ids(): void
+    public function test_list_items_carry_the_links_needed_to_resolve_categories_and_tags(): void
     {
         $fixture = $this->seed();
 
@@ -63,7 +63,7 @@ final class ListLinksTest extends TestCase
         self::assertEqualsCanonicalizing([$fixture['news'], $fixture['tips']], $byKey['first']['category_ids']);
         self::assertSame([$fixture['news']], $byKey['second']['category_ids']);
         self::assertSame([$fixture['php']], $byKey['first']['tag_ids']);
-        self::assertSame([0], $byKey['first']['store_ids']);
+        self::assertArrayNotHasKey('store_ids', $byKey['first']);
     }
 
     public function test_nested_fields_of_listed_posts_resolve(): void
@@ -74,7 +74,7 @@ final class ListLinksTest extends TestCase
         $first = array_column($result['items'], null, 'url_key')['first'];
         $categories = $this->resolve(Post\CategoriesResolver::class, [], $first);
 
-        self::assertEqualsCanonicalizing([$fixture['news'], $fixture['tips']], array_column($categories, 'id'));
+        self::assertEqualsCanonicalizing([$fixture['news'], $fixture['tips']], array_column($categories, 'entity_id'));
     }
 
     public function test_visitor_only_gets_the_readable_links_of_listed_posts(): void
@@ -88,7 +88,7 @@ final class ListLinksTest extends TestCase
         self::assertContains($fixture['hidden-cat'], $byKey['with-hidden-category']['category_ids']);
         // ... but the nested field a visitor can actually query leaves it out.
         $nested = $this->resolve(Post\CategoriesResolver::class, [], $byKey['with-hidden-category']);
-        self::assertSame([$fixture['news']], array_column($nested, 'id'));
+        self::assertSame([$fixture['news']], array_column($nested, 'entity_id'));
     }
 
     public function test_visitor_does_not_get_hidden_posts_hydrated_or_listed(): void
@@ -101,16 +101,16 @@ final class ListLinksTest extends TestCase
         self::assertSame(3, $result['total_count']);
     }
 
-    public function test_category_and_tag_lists_carry_store_ids_and_still_hide_inactive_ones(): void
+    public function test_category_and_tag_lists_hide_inactive_entities_and_store_assignments(): void
     {
         $fixture = $this->seed();
 
         $categories = $this->resolve(Category\ListResolver::class);
         $tags = $this->resolve(Tag\ListResolver::class);
 
-        self::assertNotContains($fixture['hidden-cat'], array_column($categories['items'], 'id'));
-        self::assertSame([0], array_column($categories['items'], null, 'id')[$fixture['news']]['store_ids']);
-        self::assertSame([0], array_column($tags['items'], null, 'id')[$fixture['php']]['store_ids']);
+        self::assertNotContains($fixture['hidden-cat'], array_column($categories['items'], 'entity_id'));
+        self::assertArrayNotHasKey('store_ids', array_column($categories['items'], null, 'entity_id')[$fixture['news']]);
+        self::assertArrayNotHasKey('store_ids', array_column($tags['items'], null, 'entity_id')[$fixture['php']]);
     }
 
     public function test_page_size_zero_is_rejected(): void

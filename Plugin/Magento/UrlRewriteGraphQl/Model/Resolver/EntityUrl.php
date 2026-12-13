@@ -7,10 +7,10 @@ namespace MageOS\Blog\Plugin\Magento\UrlRewriteGraphQl\Model\Resolver;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
-use Magento\Framework\GraphQl\Query\Uid;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\UrlRewriteGraphQl\Model\Resolver\EntityUrl as CoreEntityUrl;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
+use MageOS\Blog\Model\Resolver\UidCodec;
 use MageOS\Blog\Model\Resolver\UrlResolver\BlogPageLocator;
 use MageOS\Blog\Model\Resolver\UrlResolver\UrlEntityReadability;
 
@@ -29,7 +29,7 @@ class EntityUrl
         private readonly UrlEntityReadability $readability,
         private readonly ReadPolicy $readPolicy,
         private readonly BlogPageLocator $pages,
-        private readonly Uid $idEncoder,
+        private readonly UidCodec $uidCodec,
     ) {
     }
 
@@ -86,7 +86,7 @@ class EntityUrl
     {
         return [
             'id' => 0,
-            'entity_uid' => $this->idEncoder->encode('0'),
+            'entity_uid' => null,
             'canonical_url' => $relativeUrl,
             'relative_url' => $relativeUrl,
             'redirectCode' => 0,
@@ -116,9 +116,17 @@ class EntityUrl
             return $result;
         }
 
-        return $this->readability->canRead($type, (int) $result['id'], $context)
-            ? $result
-            : null;
+        if (!$this->readability->canRead($type, (int) $result['id'], $context)) {
+            return null;
+        }
+
+        // Core's deprecated EntityUrl.id is a nullable Int. Use entity_uid for blog entities.
+        if (isset(UidCodec::REWRITE_TYPES[$type])) {
+            $result['entity_uid'] = $this->uidCodec->encode(UidCodec::REWRITE_TYPES[$type], (int) $result['id']);
+            $result['id'] = null;
+        }
+
+        return $result;
     }
 
     /**

@@ -9,12 +9,13 @@ use Magento\Framework\Api\SearchResultsInterface;
 interface AuthorSearchResultsInterface extends SearchResultsInterface
 {
     /**
-     * @return AuthorInterface[]
+     * @return \MageOS\Blog\Api\Data\AuthorInterface[]
      */
     public function getItems(): array;
 
     /**
-     * @param AuthorInterface[] $items
+     * @param \MageOS\Blog\Api\Data\AuthorInterface[] $items
+     * @return \MageOS\Blog\Api\Data\AuthorSearchResultsInterface
      */
     public function setItems(array $items): self;
 }

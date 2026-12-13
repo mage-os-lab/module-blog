@@ -8,12 +8,10 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
-use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\Store\Model\StoreManagerInterface;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
-use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Model\Resolver\Mapper\CategoryMapper;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
 use MageOS\Blog\Model\Resolver\UidCodec;
@@ -41,59 +39,31 @@ class DetailResolver implements ResolverInterface
         ?array $value = null,
         ?array $args = null,
     ): array {
-        $args ??= [];
-        $hasId = isset($args['id']);
-        $hasUid = isset($args['uid']) && $args['uid'] !== '';
+        $hasId = isset($args['id']) && $args['id'] !== '';
         $hasLookup = isset($args['url_key']) && $args['url_key'] !== '';
-
-        if ((int) $hasId + (int) $hasUid + (int) $hasLookup !== 1) {
-            throw new GraphQlInputException(__('Exactly one of "id", "uid" or "url_key" must be specified.'));
-        }
-
-        $storeId = (int) $this->storeManager->getStore()->getId();
-
-        if ($hasUid) {
-            $category = $this->findByUid($context, (string) $args['uid']);
-
-            return $this->categoryMapper->toArray($category);
+        if ($hasId === $hasLookup) {
+            throw new GraphQlInputException(__('Exactly one of "id" or "url_key" must be specified.'));
         }
 
         try {
-            $category = $hasId
-                ? $this->categoryRepository->getById((int) $args['id'])
-                : $this->categoryRepository->getByUrlKey((string) $args['url_key'], $storeId);
-
-            if (!$this->readPolicy->canReadCategory($context, $category)) {
-                // Fail like a missing category, so a hidden one can't be told apart from one that doesn't exist.
-                throw $hasId
-                    ? NoSuchEntityException::singleField('categoryId', (int) $args['id'])
-                    : NoSuchEntityException::doubleField('urlKey', (string) $args['url_key'], 'storeId', $storeId);
+            if ($hasId) {
+                $id = $this->uidCodec->decode(UidCodec::CATEGORY, (string) $args['id']);
+                $category = $id === null ? null : $this->categoryRepository->getById($id);
+            } else {
+                $category = $this->categoryRepository->getByUrlKey(
+                    (string) $args['url_key'],
+                    (int) $this->storeManager->getStore()->getId(),
+                );
             }
-        } catch (NoSuchEntityException $e) {
-            throw new GraphQlNoSuchEntityException(__($e->getMessage()), $e);
-        }
-
-        return $this->categoryMapper->toArray($category);
-    }
-
-    /**
-     * A malformed uid, an unknown one and a hidden entity all fail with the same message, with one fixed
-     * message that does not even echo the uid, so a uid can't be used to probe for entities.
-     */
-    private function findByUid(ContextInterface $context, string $uid): CategoryInterface
-    {
-        $id = $this->uidCodec->decode($uid);
-
-        try {
-            $category = $id === null ? null : $this->categoryRepository->getById($id);
         } catch (NoSuchEntityException) {
             $category = null;
         }
 
+        // Give malformed, missing and unreadable entities the same response.
         if ($category === null || !$this->readPolicy->canReadCategory($context, $category)) {
             throw new GraphQlNoSuchEntityException(__('The requested blog category was not found.'));
         }
 
-        return $category;
+        return $this->categoryMapper->toArray($category);
     }
 }

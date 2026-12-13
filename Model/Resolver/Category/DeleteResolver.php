@@ -6,18 +6,19 @@ namespace MageOS\Blog\Model\Resolver\Category;
 
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\GraphQl\Config\Element\Field;
-use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Exception\GraphQlNoSuchEntityException;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use MageOS\Blog\Api\CategoryRepositoryInterface;
+use MageOS\Blog\Api\Management\CategoryManagementInterface;
 use MageOS\Blog\Model\Resolver\AdminAuthorization;
+use MageOS\Blog\Model\Resolver\UidCodec;
 
 class DeleteResolver implements ResolverInterface
 {
     public function __construct(
-        private readonly CategoryRepositoryInterface $categoryRepository,
+        private readonly CategoryManagementInterface $management,
         private readonly AdminAuthorization $adminAuthorization,
+        private readonly UidCodec $uidCodec,
     ) {
     }
 
@@ -34,16 +35,12 @@ class DeleteResolver implements ResolverInterface
     ): bool {
         $this->adminAuthorization->assertAuthorized($context, 'MageOS_Blog::category');
 
-        if (!isset($args['id'])) {
-            throw new GraphQlInputException(__('Missing "id" argument.'));
-        }
+        $id = $this->uidCodec->requireId(UidCodec::CATEGORY, (string) ($args['id'] ?? ''));
 
         try {
-            $this->categoryRepository->deleteById((int) $args['id']);
+            return $this->management->deleteById($id);
         } catch (NoSuchEntityException $e) {
-            throw new GraphQlNoSuchEntityException(__($e->getMessage()), $e);
+            throw new GraphQlNoSuchEntityException(__('The requested blog category was not found.'), $e);
         }
-
-        return true;
     }
 }

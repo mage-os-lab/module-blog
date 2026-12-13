@@ -29,24 +29,6 @@ final class DetailResolverTest extends TestCase
     private const STORE_ID = 3;
 
     #[Test]
-    public function it_returns_a_post_the_caller_may_read_by_id(): void
-    {
-        $post = $this->createMock(PostInterface::class);
-        $repository = $this->createMock(PostRepositoryInterface::class);
-        $repository->method('getById')->with(7)->willReturn($post);
-
-        $result = $this->resolver($repository, readable: true)->resolve(
-            $this->field(),
-            $this->context(),
-            $this->info(),
-            null,
-            ['id' => 7]
-        );
-
-        self::assertSame(['id' => 7], $result);
-    }
-
-    #[Test]
     public function it_returns_a_post_the_caller_may_read_by_url_key_in_the_current_store(): void
     {
         $post = $this->createMock(PostInterface::class);
@@ -61,21 +43,7 @@ final class DetailResolverTest extends TestCase
             ['url_key' => 'hello']
         );
 
-        self::assertSame(['id' => 7], $result);
-    }
-
-    #[Test]
-    public function a_hidden_post_fails_exactly_like_a_missing_one_by_id(): void
-    {
-        $repository = $this->createMock(PostRepositoryInterface::class);
-        $repository->method('getById')->willReturn($this->createMock(PostInterface::class));
-        $missing = $this->createMock(PostRepositoryInterface::class);
-        $missing->method('getById')->willThrowException(NoSuchEntityException::singleField('postId', 7));
-
-        $hiddenMessage = $this->messageOf($this->resolver($repository, readable: false), ['id' => 7]);
-        $missingMessage = $this->messageOf($this->resolver($missing, readable: true), ['id' => 7]);
-
-        self::assertSame($missingMessage, $hiddenMessage);
+        self::assertSame(['id' => $this->uid(7)], $result);
     }
 
     #[Test]
@@ -95,49 +63,26 @@ final class DetailResolverTest extends TestCase
     }
 
     #[Test]
-    public function a_hidden_post_is_never_mapped(): void
-    {
-        $repository = $this->createMock(PostRepositoryInterface::class);
-        $repository->method('getById')->willReturn($this->createMock(PostInterface::class));
-        $mapper = $this->createMock(PostMapper::class);
-        $mapper->expects(self::never())->method('toArray');
-
-        $this->expectException(GraphQlNoSuchEntityException::class);
-
-        $this->resolver($repository, readable: false, mapper: $mapper)
-            ->resolve($this->field(), $this->context(), $this->info(), null, ['id' => 7]);
-    }
-
-    #[Test]
-    public function it_still_demands_exactly_one_of_id_and_url_key(): void
-    {
-        $this->expectException(GraphQlInputException::class);
-
-        $this->resolver($this->createMock(PostRepositoryInterface::class), readable: true)
-            ->resolve($this->field(), $this->context(), $this->info(), null, ['id' => 7, 'url_key' => 'hello']);
-    }
-
-    #[Test]
-    public function it_returns_a_post_the_caller_may_read_by_uid(): void
+    public function it_returns_a_post_the_caller_may_read_by_opaque_id(): void
     {
         $repository = $this->createMock(PostRepositoryInterface::class);
         $repository->method('getById')->with(7)->willReturn($this->createMock(PostInterface::class));
 
         $result = $this->resolver($repository, readable: true)
-            ->resolve($this->field(), $this->context(), $this->info(), null, ['uid' => $this->uid(7)]);
+            ->resolve($this->field(), $this->context(), $this->info(), null, ['id' => $this->uid(7)]);
 
-        self::assertSame(['id' => 7], $result);
+        self::assertSame(['id' => $this->uid(7)], $result);
     }
 
     #[Test]
-    public function a_hidden_post_fails_exactly_like_a_missing_one_by_uid(): void
+    public function a_hidden_post_fails_exactly_like_a_missing_one_by_opaque_id(): void
     {
         $hidden = $this->createMock(PostRepositoryInterface::class);
         $hidden->method('getById')->willReturn($this->createMock(PostInterface::class));
         $missing = $this->createMock(PostRepositoryInterface::class);
         $missing->method('getById')->willThrowException(NoSuchEntityException::singleField('id', 7));
 
-        $args = ['uid' => $this->uid(7)];
+        $args = ['id' => $this->uid(7)];
 
         self::assertSame(
             $this->messageOf($this->resolver($missing, readable: true), $args),
@@ -146,7 +91,7 @@ final class DetailResolverTest extends TestCase
     }
 
     #[Test]
-    public function a_hidden_post_is_never_mapped_by_uid(): void
+    public function a_hidden_post_is_never_mapped_by_opaque_id(): void
     {
         $repository = $this->createMock(PostRepositoryInterface::class);
         $repository->method('getById')->willReturn($this->createMock(PostInterface::class));
@@ -156,7 +101,7 @@ final class DetailResolverTest extends TestCase
 
         $this->expectException(GraphQlNoSuchEntityException::class);
 
-        $resolver->resolve($this->field(), $this->context(), $this->info(), null, ['uid' => $this->uid(7)]);
+        $resolver->resolve($this->field(), $this->context(), $this->info(), null, ['id' => $this->uid(7)]);
     }
 
     #[Test]
@@ -169,8 +114,8 @@ final class DetailResolverTest extends TestCase
         $untouched->expects(self::never())->method('getById');
 
         self::assertSame(
-            $this->messageOf($this->resolver($missing, readable: true), ['uid' => $this->uid(99)]),
-            $this->messageOf($this->resolver($untouched, readable: true), ['uid' => $uid]),
+            $this->messageOf($this->resolver($missing, readable: true), ['id' => $this->uid(99)]),
+            $this->messageOf($this->resolver($untouched, readable: true), ['id' => $uid]),
         );
     }
 
@@ -188,7 +133,7 @@ final class DetailResolverTest extends TestCase
 
     #[Test]
     #[DataProvider('bad_argument_combinations')]
-    public function it_demands_exactly_one_of_id_uid_and_url_key(array $args): void
+    public function it_demands_exactly_one_of_id_and_url_key(array $args): void
     {
         $repository = $this->createMock(PostRepositoryInterface::class);
         $repository->expects(self::never())->method('getById');
@@ -206,17 +151,15 @@ final class DetailResolverTest extends TestCase
     {
         return [
             'none' => [[]],
-            'empty uid alone' => [['uid' => '']],
-            'id and uid' => [['id' => 7, 'uid' => 'Nw==']],
-            'uid and url_key' => [['uid' => 'Nw==', 'url_key' => 'x']],
-            'id and url_key' => [['id' => 7, 'url_key' => 'x']],
-            'all three' => [['id' => 7, 'uid' => 'Nw==', 'url_key' => 'x']],
+            'empty id alone' => [['id' => '']],
+            'empty url_key alone' => [['url_key' => '']],
+            'both' => [['id' => base64_encode('blogpost/7'), 'url_key' => 'x']],
         ];
     }
 
     private function uid(int $id): string
     {
-        return (new UidCodec(new Uid()))->encode($id);
+        return (new UidCodec(new Uid()))->encode(UidCodec::POST, $id);
     }
 
     /**
@@ -245,7 +188,7 @@ final class DetailResolverTest extends TestCase
 
         if ($mapper === null) {
             $mapper = $this->createMock(PostMapper::class);
-            $mapper->method('toArray')->willReturn(['id' => 7]);
+            $mapper->method('toArray')->willReturn(['id' => $this->uid(7)]);
         }
 
         $policy = $this->createMock(ReadPolicy::class);
