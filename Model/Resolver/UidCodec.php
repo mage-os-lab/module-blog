@@ -9,8 +9,8 @@ use Magento\Framework\GraphQl\Query\Uid;
 /**
  * Encodes and decodes the opaque uid the blog GraphQL types expose.
  *
- * The encoding is the core one (Magento\Framework\GraphQl\Query\Uid, base64 of the plain id), the
- * same shape the route and urlResolver queries return as entity_uid.
+ * The uid on the type returned by route and entity_uid on urlResolver both use Magento's
+ * base64 encoding of the numeric ID.
  *
  * Unlike core, decode() never throws: a core-style "Value of uid is incorrect" error would tell a
  * visitor that a uid is malformed rather than merely unknown. Callers treat null exactly like an
@@ -18,7 +18,8 @@ use Magento\Framework\GraphQl\Query\Uid;
  */
 class UidCodec
 {
-    private const MAX_ID = 2147483647;
+    // All four blog primary keys are INT UNSIGNED. The legacy GraphQL Int is narrower.
+    private const MAX_ID = 4294967295;
 
     public function __construct(private readonly Uid $uid)
     {
@@ -34,7 +35,7 @@ class UidCodec
      */
     public function decode(string $uid): ?int
     {
-        // Bound the work before decoding: an int32 id encodes to at most 16 characters.
+        // An unsigned 32-bit id encodes to at most 16 characters.
         if ($uid === '' || \strlen($uid) > 16 || !$this->uid->isValidBase64($uid)) {
             return null;
         }

@@ -36,6 +36,8 @@ final class UidCodecTest extends TestCase
             'two digits' => [42],
             'large' => [123456789],
             'int32 max' => [2147483647],
+            'above signed int32' => [2147483648],
+            'unsigned int32 max' => [4294967295],
         ];
     }
 
@@ -73,7 +75,7 @@ final class UidCodecTest extends TestCase
             'leading plus' => [base64_encode('+42')],
             'padded with spaces' => [base64_encode(' 42')],
             'hex' => [base64_encode('0x2A')],
-            'over int32' => [base64_encode('2147483648')],
+            'above unsigned int32' => [base64_encode('4294967296')],
             'huge number' => [base64_encode('99999999999999999999999999')],
             'huge input' => [str_repeat('QQ==', 100000)],
             'huge digits' => [base64_encode(str_repeat('9', 100000))],
