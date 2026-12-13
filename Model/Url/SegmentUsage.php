@@ -24,7 +24,7 @@ class SegmentUsage
      * @param string[] $entityTypes url_rewrite entity types to look for
      * @param int[] $storeIds
      * @return int[] the store ids among $storeIds with a served row of one of $entityTypes under
-     *     <route>/$segment/, the route being that store view's own
+     *               <route>/$segment/, the route being that store view's own
      */
     public function storesServing(string $segment, array $entityTypes, array $storeIds): array
     {
@@ -88,7 +88,7 @@ class SegmentUsage
      * @param array<int, string> $pathByStore store id => request path the page would move to
      * @param string $ownType entity type of the page moving: its own rows are replaced, so they never block
      * @return int[] store ids among the keys of $pathByStore where a row of another module, or a
-     *     served row of another blog page, has that request path
+     *               served row of another blog page, has that request path
      */
     private function storesHolding(array $pathByStore, string $ownType): array
     {

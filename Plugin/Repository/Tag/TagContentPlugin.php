@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Plugin\Repository\Tag;
 
-use \Exception;
+use Exception;
 use Magento\Cms\Model\Template\FilterProvider;
 use MageOS\Blog\Api\Data\TagInterface;
 use Psr\Log\LoggerInterface;
@@ -32,7 +32,7 @@ class TagContentPlugin
         }
 
         $pageFilter = $this->filterProvider->getPageFilter();
-        
+
         try {
             return $pageFilter->filter($description);
         } catch (Exception $e) {
