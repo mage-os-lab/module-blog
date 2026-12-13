@@ -9,7 +9,7 @@ use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\Data\CategorySearchResultsInterface;
 use MageOS\Blog\Model\Resolver\Category\ListResolver;
-use MageOS\Blog\Model\Resolver\Hydrator\LinkHydrator;
+use MageOS\Blog\Model\Link\LinkHydrator;
 use MageOS\Blog\Model\Resolver\Mapper\CategoryMapper;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
 use MageOS\Blog\Model\Resolver\RelationFilterGuard;

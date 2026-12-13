@@ -2,16 +2,18 @@
 
 declare(strict_types=1);
 
-namespace MageOS\Blog\Test\Unit\Model\Resolver\Hydrator;
+namespace MageOS\Blog\Test\Unit\Model\Link;
 
 use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Model\Category\Link\StoreLinkManager as CategoryStoreLinkManager;
+use MageOS\Blog\Model\Link\LinkHydrator;
 use MageOS\Blog\Model\Post\Link\CategoryLinkManager;
+use MageOS\Blog\Model\Post\Link\RelatedPostLinkManager;
+use MageOS\Blog\Model\Post\Link\RelatedProductLinkManager;
 use MageOS\Blog\Model\Post\Link\StoreLinkManager as PostStoreLinkManager;
 use MageOS\Blog\Model\Post\Link\TagLinkManager;
-use MageOS\Blog\Model\Resolver\Hydrator\LinkHydrator;
 use MageOS\Blog\Model\Tag\Link\StoreLinkManager as TagStoreLinkManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -99,6 +101,8 @@ final class LinkHydratorTest extends TestCase
             $postTags ?? $this->createMock(TagLinkManager::class),
             $categoryStores ?? $this->createMock(CategoryStoreLinkManager::class),
             $tagStores ?? $this->createMock(TagStoreLinkManager::class),
+            $this->createMock(RelatedPostLinkManager::class),
+            $this->createMock(RelatedProductLinkManager::class),
         );
     }
 }

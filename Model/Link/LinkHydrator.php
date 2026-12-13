@@ -2,24 +2,21 @@
 
 declare(strict_types=1);
 
-namespace MageOS\Blog\Model\Resolver\Hydrator;
+namespace MageOS\Blog\Model\Link;
 
 use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Model\Category\Link\StoreLinkManager as CategoryStoreLinkManager;
 use MageOS\Blog\Model\Post\Link\CategoryLinkManager;
+use MageOS\Blog\Model\Post\Link\RelatedPostLinkManager;
+use MageOS\Blog\Model\Post\Link\RelatedProductLinkManager;
 use MageOS\Blog\Model\Post\Link\StoreLinkManager as PostStoreLinkManager;
 use MageOS\Blog\Model\Post\Link\TagLinkManager;
 use MageOS\Blog\Model\Tag\Link\StoreLinkManager as TagStoreLinkManager;
 
 /**
- * Fills the link ids (stores, categories, tags) of a page of list items the way getById() does for
- * one entity, with one query per link table for the whole page.
- *
- * The repositories' getList() deliberately leaves the links out: the storefront, the sitemap and
- * the admin pickers never read them. Only the GraphQL list resolvers do, so only they pay for it,
- * and they call this after the page was already filtered by ReadPolicy.
+ * Load links for an API page in batches. Other repository consumers use the lean collection.
  */
 class LinkHydrator
 {
@@ -29,6 +26,8 @@ class LinkHydrator
         private readonly TagLinkManager $postTags,
         private readonly CategoryStoreLinkManager $categoryStores,
         private readonly TagStoreLinkManager $tagStores,
+        private readonly RelatedPostLinkManager $relatedPosts,
+        private readonly RelatedProductLinkManager $relatedProducts,
     ) {
     }
 
@@ -42,12 +41,34 @@ class LinkHydrator
             return;
         }
 
+        $this->hydratePostRelations($posts);
         $stores = $this->postStores->getLinkedIdsForMany($ids);
+        $relatedPosts = $this->relatedPosts->getLinkedIdsForMany($ids);
+        $relatedProducts = $this->relatedProducts->getLinkedIdsForMany($ids);
+        foreach ($posts as $post) {
+            $id = (int) $post->getPostId();
+            $post->setStoreIds($stores[$id] ?? []);
+            $post->setRelatedPostIds($relatedPosts[$id] ?? []);
+            $post->setRelatedProductIds($relatedProducts[$id] ?? []);
+        }
+    }
+
+    /**
+     * GraphQL only needs links to categories and tags.
+     *
+     * @param PostInterface[] $posts
+     */
+    public function hydratePostRelations(array $posts): void
+    {
+        $ids = array_map(static fn (PostInterface $post): int => (int) $post->getPostId(), $posts);
+        if ($ids === []) {
+            return;
+        }
+
         $categories = $this->postCategories->getLinkedIdsForMany($ids);
         $tags = $this->postTags->getLinkedIdsForMany($ids);
         foreach ($posts as $post) {
             $id = (int) $post->getPostId();
-            $post->setStoreIds($stores[$id] ?? []);
             $post->setCategoryIds($categories[$id] ?? []);
             $post->setTagIds($tags[$id] ?? []);
         }

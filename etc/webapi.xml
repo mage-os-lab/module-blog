@@ -1,0 +1,124 @@
+<?xml version="1.0"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
+    <route url="/V1/blog/posts" method="GET">
+        <service class="MageOS\Blog\Api\Management\PostManagementInterface" method="getList"/>
+        <resources>
+            <resource ref="MageOS_Blog::post"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/posts/:id" method="GET">
+        <service class="MageOS\Blog\Api\Management\PostManagementInterface" method="getById"/>
+        <resources>
+            <resource ref="MageOS_Blog::post"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/posts" method="POST">
+        <service class="MageOS\Blog\Api\Management\PostManagementInterface" method="create"/>
+        <resources>
+            <resource ref="MageOS_Blog::post"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/posts/:id" method="PUT">
+        <service class="MageOS\Blog\Api\Management\PostManagementInterface" method="update"/>
+        <resources>
+            <resource ref="MageOS_Blog::post"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/posts/:id" method="DELETE">
+        <service class="MageOS\Blog\Api\Management\PostManagementInterface" method="deleteById"/>
+        <resources>
+            <resource ref="MageOS_Blog::post"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/categories" method="GET">
+        <service class="MageOS\Blog\Api\Management\CategoryManagementInterface" method="getList"/>
+        <resources>
+            <resource ref="MageOS_Blog::category"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/categories/:id" method="GET">
+        <service class="MageOS\Blog\Api\Management\CategoryManagementInterface" method="getById"/>
+        <resources>
+            <resource ref="MageOS_Blog::category"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/categories" method="POST">
+        <service class="MageOS\Blog\Api\Management\CategoryManagementInterface" method="create"/>
+        <resources>
+            <resource ref="MageOS_Blog::category"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/categories/:id" method="PUT">
+        <service class="MageOS\Blog\Api\Management\CategoryManagementInterface" method="update"/>
+        <resources>
+            <resource ref="MageOS_Blog::category"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/categories/:id" method="DELETE">
+        <service class="MageOS\Blog\Api\Management\CategoryManagementInterface" method="deleteById"/>
+        <resources>
+            <resource ref="MageOS_Blog::category"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/tags" method="GET">
+        <service class="MageOS\Blog\Api\Management\TagManagementInterface" method="getList"/>
+        <resources>
+            <resource ref="MageOS_Blog::tag"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/tags/:id" method="GET">
+        <service class="MageOS\Blog\Api\Management\TagManagementInterface" method="getById"/>
+        <resources>
+            <resource ref="MageOS_Blog::tag"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/tags" method="POST">
+        <service class="MageOS\Blog\Api\Management\TagManagementInterface" method="create"/>
+        <resources>
+            <resource ref="MageOS_Blog::tag"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/tags/:id" method="PUT">
+        <service class="MageOS\Blog\Api\Management\TagManagementInterface" method="update"/>
+        <resources>
+            <resource ref="MageOS_Blog::tag"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/tags/:id" method="DELETE">
+        <service class="MageOS\Blog\Api\Management\TagManagementInterface" method="deleteById"/>
+        <resources>
+            <resource ref="MageOS_Blog::tag"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/authors" method="GET">
+        <service class="MageOS\Blog\Api\Management\AuthorManagementInterface" method="getList"/>
+        <resources>
+            <resource ref="MageOS_Blog::author"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/authors/:id" method="GET">
+        <service class="MageOS\Blog\Api\Management\AuthorManagementInterface" method="getById"/>
+        <resources>
+            <resource ref="MageOS_Blog::author"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/authors" method="POST">
+        <service class="MageOS\Blog\Api\Management\AuthorManagementInterface" method="create"/>
+        <resources>
+            <resource ref="MageOS_Blog::author"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/authors/:id" method="PUT">
+        <service class="MageOS\Blog\Api\Management\AuthorManagementInterface" method="update"/>
+        <resources>
+            <resource ref="MageOS_Blog::author"/>
+        </resources>
+    </route>
+    <route url="/V1/blog/authors/:id" method="DELETE">
+        <service class="MageOS\Blog\Api\Management\AuthorManagementInterface" method="deleteById"/>
+        <resources>
+            <resource ref="MageOS_Blog::author"/>
+        </resources>
+    </route>
+</routes>

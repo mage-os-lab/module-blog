@@ -8,6 +8,14 @@
         </arguments>
     </type>
 
+    <preference for="MageOS\Blog\Api\Management\PostManagementInterface"
+                type="MageOS\Blog\Model\Management\PostManagement"/>
+    <preference for="MageOS\Blog\Api\Management\CategoryManagementInterface"
+                type="MageOS\Blog\Model\Management\CategoryManagement"/>
+    <preference for="MageOS\Blog\Api\Management\TagManagementInterface"
+                type="MageOS\Blog\Model\Management\TagManagement"/>
+    <preference for="MageOS\Blog\Api\Management\AuthorManagementInterface"
+                type="MageOS\Blog\Model\Management\AuthorManagement"/>
     <preference for="MageOS\Blog\Api\Data\PostInterface"
                 type="MageOS\Blog\Model\Post"/>
     <preference for="MageOS\Blog\Api\Data\CategoryInterface"

@@ -34,69 +34,237 @@ interface PostInterface extends ExtensibleDataInterface
     public const RELATED_POST_IDS = 'related_post_ids';
     public const RELATED_PRODUCT_IDS = 'related_product_ids';
 
+    /** @return int|null */
     public function getPostId(): ?int;
+
+    /**
+     * @param int $id
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setPostId(int $id): self;
+
+    /** @return string */
     public function getUrlKey(): string;
+
+    /**
+     * @param string $urlKey
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setUrlKey(string $urlKey): self;
+
+    /** @return string */
     public function getTitle(): string;
+
+    /**
+     * @param string $title
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setTitle(string $title): self;
+
+    /** @return string|null */
     public function getContent(): ?string;
+
+    /**
+     * @param string|null $content
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setContent(?string $content): self;
+
+    /** @return string|null */
     public function getShortContent(): ?string;
+
+    /**
+     * @param string|null $content
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setShortContent(?string $content): self;
+
+    /** @return string|null */
     public function getFeaturedImage(): ?string;
+
+    /**
+     * @param string|null $path
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setFeaturedImage(?string $path): self;
+
+    /** @return string|null */
     public function getFeaturedImageAlt(): ?string;
+
+    /**
+     * @param string|null $alt
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setFeaturedImageAlt(?string $alt): self;
+
+    /** @return int|null */
     public function getAuthorId(): ?int;
+
+    /**
+     * @param int|null $id
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setAuthorId(?int $id): self;
+
+    /** @return string|null */
     public function getPublishDate(): ?string;
+
+    /**
+     * @param string|null $date
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setPublishDate(?string $date): self;
+
+    /** @return int|null */
     public function getReadingTime(): ?int;
+
+    /**
+     * @param int|null $minutes
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setReadingTime(?int $minutes): self;
+
+    /** @return int */
     public function getViewsCount(): int;
+
+    /**
+     * @param int $count
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setViewsCount(int $count): self;
+
+    /** @return int */
     public function getStatus(): int;
+
+    /**
+     * @param int $status
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setStatus(int $status): self;
+
+    /** @return string|null */
     public function getMetaTitle(): ?string;
+
+    /**
+     * @param string|null $title
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setMetaTitle(?string $title): self;
+
+    /** @return string|null */
     public function getMetaDescription(): ?string;
+
+    /**
+     * @param string|null $desc
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setMetaDescription(?string $desc): self;
+
+    /** @return string|null */
     public function getMetaKeywords(): ?string;
+
+    /**
+     * @param string|null $keywords
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setMetaKeywords(?string $keywords): self;
+
+    /** @return string|null */
     public function getMetaRobots(): ?string;
+
+    /**
+     * @param string|null $robots
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setMetaRobots(?string $robots): self;
+
+    /** @return string|null */
     public function getOgTitle(): ?string;
+
+    /**
+     * @param string|null $title
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setOgTitle(?string $title): self;
+
+    /** @return string|null */
     public function getOgDescription(): ?string;
+
+    /**
+     * @param string|null $desc
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setOgDescription(?string $desc): self;
+
+    /** @return string|null */
     public function getOgImage(): ?string;
+
+    /**
+     * @param string|null $path
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setOgImage(?string $path): self;
+
+    /** @return string|null */
     public function getOgType(): ?string;
+
+    /**
+     * @param string|null $type
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setOgType(?string $type): self;
+
     /** @return int[] */
     public function getStoreIds(): array;
-    /** @param int[] $storeIds */
+
+    /**
+     * @param int[] $storeIds
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setStoreIds(array $storeIds): self;
+
     /** @return int[] */
     public function getCategoryIds(): array;
-    /** @param int[] $ids */
+
+    /**
+     * @param int[] $ids
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setCategoryIds(array $ids): self;
+
     /** @return int[] */
     public function getTagIds(): array;
-    /** @param int[] $ids */
+
+    /**
+     * @param int[] $ids
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setTagIds(array $ids): self;
+
     /** @return int[] */
     public function getRelatedPostIds(): array;
-    /** @param int[] $ids */
+
+    /**
+     * @param int[] $ids
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setRelatedPostIds(array $ids): self;
+
     /** @return int[] */
     public function getRelatedProductIds(): array;
-    /** @param int[] $ids */
+
+    /**
+     * @param int[] $ids
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setRelatedProductIds(array $ids): self;
 
     /** @return \MageOS\Blog\Api\Data\PostExtensionInterface|null */
     public function getExtensionAttributes(): ?PostExtensionInterface;
-    /** @param \MageOS\Blog\Api\Data\PostExtensionInterface $extensionAttributes @return self */
+
+    /**
+     * @param \MageOS\Blog\Api\Data\PostExtensionInterface $extensionAttributes
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
     public function setExtensionAttributes(PostExtensionInterface $extensionAttributes): self;
 }

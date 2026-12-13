@@ -9,7 +9,7 @@ use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\Data\PostSearchResultsInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
-use MageOS\Blog\Model\Resolver\Hydrator\LinkHydrator;
+use MageOS\Blog\Model\Link\LinkHydrator;
 use MageOS\Blog\Model\Resolver\Mapper\PostMapper;
 use MageOS\Blog\Model\Resolver\Post\ListResolver;
 use MageOS\Blog\Model\Resolver\ReadPolicy;

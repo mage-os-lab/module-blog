@@ -9,12 +9,13 @@ use Magento\Framework\Api\SearchResultsInterface;
 interface CategorySearchResultsInterface extends SearchResultsInterface
 {
     /**
-     * @return CategoryInterface[]
+     * @return \MageOS\Blog\Api\Data\CategoryInterface[]
      */
     public function getItems(): array;
 
     /**
-     * @param CategoryInterface[] $items
+     * @param \MageOS\Blog\Api\Data\CategoryInterface[] $items
+     * @return \MageOS\Blog\Api\Data\CategorySearchResultsInterface
      */
     public function setItems(array $items): self;
 }

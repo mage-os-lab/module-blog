@@ -8,7 +8,7 @@ use Magento\Framework\Api\SearchCriteriaInterface;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use MageOS\Blog\Api\Data\TagSearchResultsInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
-use MageOS\Blog\Model\Resolver\Hydrator\LinkHydrator;
+use MageOS\Blog\Model\Link\LinkHydrator;
 use MageOS\Blog\Model\Resolver\Mapper\TagMapper;
 use MageOS\Blog\Model\Resolver\ReadPolicy;
 use MageOS\Blog\Model\Resolver\SearchCriteria\FilterBuilder;
