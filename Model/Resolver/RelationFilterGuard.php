@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Model\Resolver;
 
-use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Query\Resolver\ContextInterface;
-use MageOS\Blog\Api\AuthorRepositoryInterface;
-use MageOS\Blog\Api\CategoryRepositoryInterface;
-use MageOS\Blog\Api\TagRepositoryInterface;
+use MageOS\Blog\Model\Resolver\Post\NestedEntityLoader;
 
 /**
  * Keeps a list filter from being used to read or detect an entity the caller may not read.
@@ -33,9 +30,7 @@ class RelationFilterGuard
 
     public function __construct(
         private readonly ReadPolicy $readPolicy,
-        private readonly CategoryRepositoryInterface $categoryRepository,
-        private readonly TagRepositoryInterface $tagRepository,
-        private readonly AuthorRepositoryInterface $authorRepository,
+        private readonly NestedEntityLoader $loader,
     ) {
     }
 
@@ -46,16 +41,11 @@ class RelationFilterGuard
      */
     public function restrict(ContextInterface $context, array $filter, array $relations): array
     {
-        /** @var array<string, int> $resolved kind and id => id or NO_MATCH, so an id is loaded once per call */
-        $resolved = [];
         foreach ($relations as $key => $kind) {
             if (!isset($filter[$key]) || !\is_array($filter[$key])) {
                 continue;
             }
             $spec = $filter[$key];
-            if (isset($spec['eq'])) {
-                $spec['eq'] = $this->readableId($context, $kind, $spec['eq'], $resolved);
-            }
             if (isset($spec['in']) && \is_array($spec['in'])) {
                 if (\count($spec['in']) > self::MAX_IN_IDS) {
                     throw new GraphQlInputException(
@@ -63,23 +53,55 @@ class RelationFilterGuard
                     );
                 }
                 $ids = [];
-                foreach ($spec['in'] as $id) {
-                    $ids[] = $this->readableId($context, $kind, $id, $resolved);
+                foreach (array_unique($spec['in']) as $id) {
+                    $ids[] = $this->readableId($context, $kind, $id);
                 }
                 $spec['in'] = array_values(array_unique($ids));
+            }
+            if (isset($spec['eq'])) {
+                $spec['eq'] = $this->readableId($context, $kind, $spec['eq']);
             }
             $filter[$key] = $spec;
         }
 
-        return $filter;
+        return $this->restrictStores($filter);
     }
 
     /**
-     * @param array<string, int> $resolved
+     * addStoreFilter always includes global assignments. An empty set of requested stores
+     * must match no rows, and casting a malformed store ID to 0 would select global rows.
+     *
+     * @param array<string, mixed> $filter
+     * @return array<string, mixed>
      */
-    private function readableId(ContextInterface $context, string $kind, mixed $value, array &$resolved): int
+    private function restrictStores(array $filter): array
     {
-        if (!is_numeric($value)) {
+        $store = $filter['store_id'] ?? [];
+        if (!isset($store['eq']) && !isset($store['in'])) {
+            return $filter;
+        }
+
+        $ids = $store['in'] ?? [];
+        if (isset($store['eq'])) {
+            $ids[] = $store['eq'];
+        }
+        $ids = array_values(array_filter($ids, $this->isId(...)));
+        if ($ids === []) {
+            return ['id' => ['eq' => self::NO_MATCH]];
+        }
+        $filter['store_id'] = ['in' => $ids];
+
+        return $filter;
+    }
+
+    private function isId(mixed $value): bool
+    {
+        return (\is_int($value) || \is_string($value)) && ctype_digit((string) $value);
+    }
+
+    private function readableId(ContextInterface $context, string $kind, mixed $value): int
+    {
+        if (!$this->isId($value)) {
             return self::NO_MATCH;
         }
         $id = (int) $value;
@@ -88,26 +110,18 @@ class RelationFilterGuard
             return 0;
         }
 
-        $memo = $kind . ':' . $id;
-        $resolved[$memo] ??= $this->canRead($context, $kind, $id) ? $id : self::NO_MATCH;
+        // The same filter can run once per parent in a nested list. Share entity loads with the
+        // nested fields, but always check visibility for the current caller.
+        $readable = match ($kind) {
+            self::KIND_CATEGORY => ($category = $this->loader->category($id)) !== null
+                && $this->readPolicy->canReadCategory($context, $category),
+            self::KIND_TAG => ($tag = $this->loader->tag($id)) !== null
+                && $this->readPolicy->canReadTag($context, $tag),
+            self::KIND_AUTHOR => ($author = $this->loader->author($id)) !== null
+                && $this->readPolicy->canReadAuthor($context, $author),
+            default => false,
+        };
 
-        return $resolved[$memo];
-    }
-
-    private function canRead(ContextInterface $context, string $kind, int $id): bool
-    {
-        try {
-            return match ($kind) {
-                self::KIND_CATEGORY => $this->readPolicy->canReadCategory(
-                    $context,
-                    $this->categoryRepository->getById($id)
-                ),
-                self::KIND_TAG => $this->readPolicy->canReadTag($context, $this->tagRepository->getById($id)),
-                self::KIND_AUTHOR => $this->readPolicy->canReadAuthor($context, $this->authorRepository->getById($id)),
-                default => false,
-            };
-        } catch (NoSuchEntityException) {
-            return false;
-        }
+        return $readable ? $id : self::NO_MATCH;
     }
 }

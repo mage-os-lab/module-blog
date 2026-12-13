@@ -13,7 +13,7 @@ use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
 
 /**
- * Loads the categories, tags and authors behind the nested post fields once per id.
+ * Loads the categories, tags and authors behind relation filters and nested fields once per id.
  *
  * It is a shared DI service, so the cache lives as long as the object manager does: one GraphQL
  * request under PHP-FPM. A list of 20 posts sharing 3 categories loads each category once instead
