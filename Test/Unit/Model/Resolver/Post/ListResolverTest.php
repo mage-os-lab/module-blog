@@ -35,7 +35,7 @@ final class ListResolverTest extends TestCase
         $filterBuilder = $this->createMock(FilterBuilder::class);
         $filterBuilder->expects(self::once())
             ->method('build')
-            ->with(['status' => ['eq' => '0']], null, 20, 1, self::isType('array'), ['status' => 2, 'store_ids' => 1])
+            ->with(['status' => ['eq' => '0']], null, 20, 1, self::arrayHasKey('id'), ['status' => 2, 'store_ids' => 1])
             ->willReturn($criteria);
 
         $repository = $this->createMock(PostRepositoryInterface::class);
@@ -77,7 +77,7 @@ final class ListResolverTest extends TestCase
         $mapper->method('toArray')->willReturn(['id' => 5]);
         $filterBuilder = $this->createMock(FilterBuilder::class);
         $filterBuilder->expects(self::once())->method('build')
-            ->with(null, null, 100, 1, self::isType('array'), [])
+            ->with(null, null, 100, 1, self::arrayHasKey('id'), [])
             ->willReturn($this->createMock(SearchCriteriaInterface::class));
         $repository = $this->createMock(PostRepositoryInterface::class);
         $repository->method('getList')->willReturn($this->results([$post], 250));

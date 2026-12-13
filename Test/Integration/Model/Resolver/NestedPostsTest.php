@@ -38,8 +38,6 @@ use PHPUnit\Framework\TestCase;
  * The `posts` field of a category, tag and author lists what the storefront shows for that parent,
  * never a draft or another store view's post, and never more than the parent constraint allows.
  *
- * NOT RUN by the author: written without a Magento install, mirrors ReadVisibilityTest.
- *
  * @magentoAppArea graphql
  * @magentoDbIsolation enabled
  * @magentoAppIsolation enabled

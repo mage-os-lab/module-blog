@@ -34,7 +34,7 @@ final class ListResolverTest extends TestCase
         $filterBuilder = $this->createMock(FilterBuilder::class);
         $filterBuilder->expects(self::once())
             ->method('build')
-            ->with(['is_active' => ['eq' => '0']], null, 20, 1, self::isType('array'), ['is_active' => 1, 'store_ids' => 1])
+            ->with(['is_active' => ['eq' => '0']], null, 20, 1, self::arrayHasKey('id'), ['is_active' => 1, 'store_ids' => 1])
             ->willReturn($criteria);
 
         $results = $this->createMock(CategorySearchResultsInterface::class);
@@ -112,7 +112,7 @@ final class ListResolverTest extends TestCase
             ->willReturn(['parent_id' => ['eq' => -1]]);
         $filterBuilder = $this->createMock(FilterBuilder::class);
         $filterBuilder->expects(self::once())->method('build')
-            ->with(['parent_id' => ['eq' => -1]], null, 20, 1, self::isType('array'), self::anything())
+            ->with(['parent_id' => ['eq' => -1]], null, 20, 1, self::arrayHasKey('id'), self::anything())
             ->willReturn($this->createMock(SearchCriteriaInterface::class));
         $results = $this->createMock(CategorySearchResultsInterface::class);
         $results->method('getItems')->willReturn([]);

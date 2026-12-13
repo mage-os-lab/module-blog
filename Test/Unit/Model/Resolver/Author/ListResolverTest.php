@@ -31,7 +31,7 @@ final class ListResolverTest extends TestCase
         $filterBuilder = $this->createMock(FilterBuilder::class);
         $filterBuilder->expects(self::once())
             ->method('build')
-            ->with(['is_active' => ['eq' => '0']], null, 20, 1, self::isType('array'), ['is_active' => 1])
+            ->with(['is_active' => ['eq' => '0']], null, 20, 1, self::arrayHasKey('id'), ['is_active' => 1])
             ->willReturn($criteria);
 
         $results = $this->createMock(AuthorSearchResultsInterface::class);

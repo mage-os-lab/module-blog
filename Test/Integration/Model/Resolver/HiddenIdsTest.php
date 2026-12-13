@@ -32,8 +32,6 @@ use PHPUnit\Framework\TestCase;
  * The deprecated raw id fields (author_id, category_ids, tag_ids, parent_id) and BlogCategory.parent
  * never name an entity the caller may not read.
  *
- * NOT RUN by the author: written without a Magento install, mirrors NestedPostsTest.
- *
  * @magentoAppArea graphql
  * @magentoDbIsolation enabled
  * @magentoAppIsolation enabled

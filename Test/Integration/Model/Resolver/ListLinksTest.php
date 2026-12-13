@@ -33,8 +33,6 @@ use PHPUnit\Framework\TestCase;
  * List items must carry their links like the detail query does, one page at a time, without
  * letting a visitor read or detect anything the storefront hides.
  *
- * NOT RUN by the author: written without a Magento install, mirrors ReadVisibilityTest.
- *
  * @magentoAppArea graphql
  * @magentoDbIsolation enabled
  * @magentoAppIsolation enabled

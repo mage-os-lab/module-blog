@@ -40,8 +40,6 @@ use PHPUnit\Framework\TestCase;
  * must work against the database, accept both spellings of a key, and never let a visitor read or
  * detect an entity the storefront hides.
  *
- * NOTE: written without a Magento install at hand, not executed when it was authored.
- *
  * @magentoAppArea graphql
  * @magentoDbIsolation enabled
  * @magentoAppIsolation enabled
