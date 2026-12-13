@@ -9,13 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-* GraphQL clients can look up blog entities by `uid`, query a category's `parent`, and fetch posts on categories, tags and authors.
+* Admin REST clients can list, read, create, update and delete posts, categories, tags and authors under `/V1/blog` using the existing Blog permissions.
+* GraphQL clients can query a category's `parent` and fetch paginated posts on categories, tags and authors.
 * `route` supports blog entities, the blog home page, search and redirects.
 
 ### Changed
 
-* GraphQL lists return linked IDs and nested entities. Visitors see only readable blog relations. Existing numeric fields and filter names remain available.
-* List queries require positive pagination values and cap pages at 100 items. See the [GraphQL upgrade guide](docs/graphql-upgrade.md) for relation limits and deprecations.
+* **Breaking in 2.0** — GraphQL reads, filters and admin mutations use type-prefixed `id: ID!` values. Use nested relations and store codes in place of numeric IDs. Removed `uid`, legacy `*_id` filter names, `store_ids`, raw relation fields and `views_count` from the blog schema.
+* GraphQL and REST share write validation. Partial updates preserve omitted links and failed link writes roll back the entire save.
+* List queries require positive pagination values and cap pages at 100 items. See the [GraphQL upgrade guide](docs/graphql-upgrade.md) for examples and migration steps.
 
 ### Fixed
 

@@ -1,6 +1,6 @@
 # MageOS Blog
 
-A blog module for Mage-OS and Magento 2. Posts, categories, tags, authors, scheduled publishing, RSS, sitemap, 6 storefront widgets, SEO (meta tags, Open Graph, Twitter Cards, JSON-LD), and a full GraphQL API. Works with Luma and Hyvä themes.
+A blog module for Mage-OS and Magento 2. Posts, categories, tags, authors, scheduled publishing, RSS, sitemap, 6 storefront widgets, SEO (meta tags, Open Graph, Twitter Cards, JSON-LD), GraphQL, and an admin REST API. Works with Luma and Hyvä themes.
 
 **[See what it looks like →](docs/storefront.md)** — every page, desktop and mobile.
 
@@ -64,7 +64,7 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 
 Tested against Magento 2.4.6-p15, 2.4.7-p10, 2.4.8-p5, and 2.4.9, plus the equivalent Mage-OS releases.
 
-GraphQL routing requires `Magento_UrlRewriteGraphQl` and `Magento_StoreGraphQl`. Composer installs both packages.
+GraphQL routing requires `Magento_UrlRewriteGraphQl` and `Magento_StoreGraphQl`. The admin REST API requires `Magento_Webapi`. Composer installs all three packages.
 On Mage-OS Minimal 4.1.0, also run `composer require "spomky-labs/aes-key-wrap:^7.0"` for the
 [missing token dependency](https://github.com/mage-os/generate-mirror-repo-js/issues/394).
 
@@ -87,19 +87,47 @@ URL rewrites are populated on save by the repository plugins in `Plugin/Reposito
 
 ## GraphQL
 
-Queries: `blogPost`, `blogPosts`, `blogCategory`, `blogCategories`, `blogTag`, `blogTags`, `blogAuthor`, `blogAuthors`. Each list query accepts `filter`, `sort`, `pageSize`, `currentPage` and returns `items` + `page_info` + `total_count`.
+The 2.0 schema uses opaque, type-prefixed `id: ID!` values for posts, categories, tags and authors. Use the ID returned by a query in detail lookups, filters and mutations. Clients upgrading from 1.x should follow the [GraphQL migration guide](docs/graphql-upgrade.md).
 
-Use `uid` for detail queries. Filters still take numeric IDs as strings. Posts accept `category`, `tag`, `author` and `store`. Category and tag lists accept `store`, and categories also accept `parent`. Use `parent: {eq: "0"}` for top-level categories. Legacy `*_id` keys still work. Send only one spelling per filter. Hidden and missing blog IDs both match nothing.
+`blogPosts`, `blogCategories`, `blogTags` and `blogAuthors` accept `filter`, `sort`, `pageSize` and `currentPage`. Each returns `items`, `page_info` and `total_count`. A category, tag or author also exposes a paginated `posts` field. Visitors only see published posts on the current store view.
 
-A `BlogCategory`, `BlogTag` or `BlogAuthor` also has a `posts(filter, sort, pageSize, currentPage)` field returning `BlogPosts`. Visitors see only published posts on the current store view that belong to the parent. Every list caps `pageSize` at 100. Nested lists share a budget of 1,000 requested rows per query. Each parent counts separately. Fields over budget return `null` with a GraphQL error.
+```graphql
+{
+  blogCategory(url_key: "news") {
+    id
+    title
+    posts(pageSize: 5, sort: {publish_date: DESC}) {
+      items { id title author { id name } tags { id title } }
+      total_count
+    }
+  }
+}
+```
 
-Mutations: `createBlogPost`, `updateBlogPost`, `deleteBlogPost` (and the equivalent for category / tag / author). Every mutation requires an admin token and passes through `Magento\Framework\AuthorizationInterface` against the entity's ACL resource (`MageOS_Blog::post`, `MageOS_Blog::category`, `MageOS_Blog::tag`, `MageOS_Blog::author`).
+`route(url: "/blog/my-post")` resolves a post, category, tag, author, blog home page or search page. Redirects include the destination and its `redirect_code`. Hidden and unknown URLs return `null`.
 
-`urlResolver(url: "/blog/my-post")` returns `{ type: BLOG_POST, id, relative_url }`. Supported types: `BLOG_POST`, `BLOG_CATEGORY`, `BLOG_TAG`, `BLOG_AUTHOR`, and `BLOG_INDEX` / `BLOG_SEARCH` (id always 0) for the home and search pages.
+Admin tokens can create, update and delete all four entity types. Each mutation requires the corresponding Blog ACL permission. See the [schema](etc/schema.graphqls) for the complete list of operations and input fields.
 
-`route(url: "/blog/my-post")` returns a `BlogPost`, `BlogCategory`, `BlogTag` or `BlogAuthor` with its fields. The home and search pages resolve to `BlogIndexPage` and `BlogSearchPage` even before the first permalink rebuild. Redirects return the destination and its `redirect_code`. Both queries return `null` for an unknown URL or a page the caller cannot read.
+## Admin REST API
 
-See the [full schema](etc/schema.graphqls) and the [GraphQL upgrade guide](docs/graphql-upgrade.md) for deprecated fields, replacements and proposed 2.0 changes.
+The [REST endpoints](etc/webapi.xml) use Magento's numeric IDs and the same write services as GraphQL. All operations require the matching Blog permission, including reads of drafts, store assignments and author emails.
+
+| Collection under `/rest/<store_code>/V1/blog/` | JSON body key | ACL resource |
+| --- | --- | --- |
+| `posts` | `post` | `MageOS_Blog::post` |
+| `categories` | `category` | `MageOS_Blog::category` |
+| `tags` | `tag` | `MageOS_Blog::tag` |
+| `authors` | `author` | `MageOS_Blog::author` |
+
+Use `GET` with Magento search criteria or `POST` on a collection. Append `/{id}` for `GET`, `PUT` or `DELETE` on one record. For example, `GET /rest/default/V1/blog/posts?searchCriteria[pageSize]=10` returns the first ten posts. Send the following body to `POST /rest/default/V1/blog/posts` to create a draft.
+
+```json
+{"post": {"title": "Summer news", "status": 0, "store_ids": [1]}}
+```
+
+Supply the ID in the URL on update. Omitted fields and links are preserved. Send `null` for `author_id` or `parent_id` to remove that relation. An empty `category_ids` or `tag_ids` list clears the corresponding links.
+
+**Store visibility** defaults to all views on creation. Sending `store_ids: []` or `store_ids: [0]` makes content global, including on update. Post status values are `0` for draft, `1` for scheduled, `2` for published and `3` for archived.
 
 ## Upgrade notes
 
