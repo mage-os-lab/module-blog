@@ -39,6 +39,9 @@ jobs:
     uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.4.1 # x-release-please-version
     with:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
+      # Mage-OS Minimal 4.1.0 omits the package its GraphQL token context needs.
+      # Remove once https://github.com/mage-os/generate-mirror-repo-js/issues/394 is fixed in the matrix.
+      extra_requirements: "spomky-labs/aes-key-wrap:^7.0"
     secrets:
       composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
