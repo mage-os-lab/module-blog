@@ -87,17 +87,17 @@ URL rewrites are populated on save by the repository plugins in `Plugin/Reposito
 
 Queries: `blogPost`, `blogPosts`, `blogCategory`, `blogCategories`, `blogTag`, `blogTags`, `blogAuthor`, `blogAuthors`. Each list query accepts `filter`, `sort`, `pageSize`, `currentPage` and returns `items` + `page_info` + `total_count`.
 
-Post filters: `category`, `tag`, `author`, `store` (the older `category_id`, `tag_id`, `author_id`, `store_id` keep working; sending both spellings of one filter is an error). Category and tag lists accept `store`, categories also `parent`. Filtering by a category, tag, author or parent you may not read matches nothing, exactly like an id that does not exist.
+Use `uid` for detail queries. Filters still take numeric IDs as strings. Posts accept `category`, `tag`, `author` and `store`. Category and tag lists accept `store`, and categories also accept `parent`. Use `parent: {eq: "0"}` for top-level categories. Legacy `*_id` keys still work. Send only one spelling per filter. Hidden and missing blog IDs both match nothing.
 
-A `BlogCategory`, `BlogTag` or `BlogAuthor` also has a `posts(filter, sort, pageSize, currentPage)` field returning `BlogPosts`, so a page can load a parent and its posts in one query. It applies the same read rules as `blogPosts` (visitors only see published posts on the current store view) and the parent constraint cannot be widened by `filter`. Each nested `posts` costs a query of its own. Because `posts` closes a cycle (posts, categories, posts, ...), the page sizes of all nested `posts` fields in one request are added up and the request is rejected once they exceed 1000 posts (`NestedPostsBudget::MAX_ROWS`). The root `blogPosts` list and its own `pageSize` cap are not counted.
+A `BlogCategory`, `BlogTag` or `BlogAuthor` also has a `posts(filter, sort, pageSize, currentPage)` field returning `BlogPosts`. Visitors see only published posts on the current store view that belong to the parent. Every list caps `pageSize` at 100. Nested lists share a budget of 1,000 requested rows per query. Each parent counts separately. Fields over budget return `null` with a GraphQL error.
 
 Mutations: `createBlogPost`, `updateBlogPost`, `deleteBlogPost` (and the equivalent for category / tag / author). Every mutation requires an admin token and passes through `Magento\Framework\AuthorizationInterface` against the entity's ACL resource (`MageOS_Blog::post`, `MageOS_Blog::category`, `MageOS_Blog::tag`, `MageOS_Blog::author`).
 
 `urlResolver(url: "/blog/my-post")` returns `{ type: BLOG_POST, id, relative_url }`. Supported types: `BLOG_POST`, `BLOG_CATEGORY`, `BLOG_TAG`, `BLOG_AUTHOR`, and `BLOG_INDEX` / `BLOG_SEARCH` (id always 0) for the home and search pages.
 
-`route(url: "/blog/my-post")` returns the page itself: a `BlogPost`, `BlogCategory`, `BlogTag` or `BlogAuthor` with its fields, or a `BlogIndexPage` / `BlogSearchPage` for the home and search pages. A redirect returns the page it leads to, with its `redirect_code`. Both queries answer a URL the caller may not read, such as a draft or any blog page while the blog is disabled, with null, like an unknown URL.
+`route(url: "/blog/my-post")` returns a `BlogPost`, `BlogCategory`, `BlogTag` or `BlogAuthor` with its fields. The home and search pages resolve to `BlogIndexPage` and `BlogSearchPage` even before the first permalink rebuild. Redirects return the destination and its `redirect_code`. Both queries return `null` for an unknown URL or a page the caller cannot read.
 
-Full schema: `etc/schema.graphqls`. Deprecated fields, their replacements and what 2.0 removes: [docs/graphql-upgrade.md](docs/graphql-upgrade.md).
+See the [full schema](etc/schema.graphqls) and the [GraphQL upgrade guide](docs/graphql-upgrade.md) for deprecated fields, replacements and proposed 2.0 changes.
 
 ## Upgrade notes
 

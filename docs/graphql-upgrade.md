@@ -1,37 +1,45 @@
 # GraphQL upgrade guide
 
-This guide covers the GraphQL changes of the 1.x series that prepare 2.0: what is new, what is
-deprecated and what to use instead, and what 2.0 will remove. Nothing is removed or retyped in 1.x.
-One behaviour change is deliberate and listed under "Behaviour changes".
+The 1.x release keeps all existing fields, arguments and types. Check the new pagination and
+filter limits and the [visibility changes](#behaviour-changes) before upgrading.
 
-Deprecated fields carry `@deprecated(reason: ...)` in the schema, so introspection
-(`includeDeprecated: true`) and tooling such as GraphiQL show them. Magento's schema reader only
-applies `@deprecated` to object type fields. Arguments and input fields cannot carry it, so their
-deprecation is written into the `description` (it starts with "Deprecated: use ...").
+Use `includeDeprecated: true` in introspection to see deprecated object fields and their
+replacements. The descriptions of arguments and input fields explain which keys to use instead.
 
 ## What is new
 
 ### uid
 
-`BlogPost`, `BlogCategory`, `BlogTag` and `BlogAuthor` have `uid: ID!`. It is the core encoding
-(base64 of the id), the same value core returns as `entity_uid` from `route`. The detail queries
-accept it: `blogPost(uid:)`, `blogCategory(uid:)`, `blogTag(uid:)`, `blogAuthor(uid:)`. Send exactly
-one of `id`, `uid` and `url_key` (`slug` for authors). A malformed or unknown uid behaves like an id
-that does not exist.
+`BlogPost`, `BlogCategory`, `BlogTag` and `BlogAuthor` have `uid: ID!`. Read `uid` on the concrete
+type returned by `route` or `entity_uid` on `urlResolver`. Both use Magento's base64 encoding of
+the numeric ID. Keep the entity type with the value because IDs can repeat across types.
+
+`blogPost`, `blogCategory`, `blogTag` and `blogAuthor` accept exactly one lookup argument.
+Use `uid`, `id` or `url_key` (`slug` for authors). Empty strings count as omitted. A malformed
+non-empty UID, a hidden entity and an unknown UID give the same missing-entity error.
 
 ### Filter keys
 
-The filter inputs take unsuffixed keys: `author`, `category`, `tag`, `store` on posts, `store` on
-categories and tags, `parent` on categories. They are the same filters as the old `*_id` keys. Sending
-both spellings of one filter is an error. Filtering by something the caller may not read matches
-nothing, exactly like an id that does not exist.
+Use `author`, `category`, `tag` and `store` on posts, `store` on categories and tags, and `parent`
+on categories. The old `*_id` spellings still work. Send one spelling per filter. Both spellings
+take decimal IDs as strings. Keep requesting the numeric `id` if you need it for a filter.
+
+* `in` accepts up to 50 entries for `author`, `category`, `tag` and `parent`, including their legacy
+  spellings. Unreadable and missing IDs match nothing. Combining `eq` and `in` matches either.
+* `parent: {eq: "0"}` selects top-level categories. A child of a hidden parent remains a child.
+* `store` matches assignments to the requested store, all store views or no store. An empty
+  list or a list with no valid IDs matches nothing. Visitor queries still require visibility
+  on the current store view.
+* `publish_date` applies both `from` and `to` inclusively, including on nested lists.
 
 ### posts on categories, tags and authors
 
 `BlogCategory.posts`, `BlogTag.posts` and `BlogAuthor.posts` take `filter`, `sort`, `pageSize` and
-`currentPage` and return `BlogPosts`. The parent constraint cannot be widened by `filter`. The page
-sizes of all nested `posts` fields in one request are added up, and the request is rejected above
-1000 posts.
+`currentPage` and return `BlogPosts`. Filters can narrow the parent's posts. Every resolved parent
+uses the requested page size, after clamping, from a shared budget of 1,000 rows per request.
+For example, 20 categories with `posts(pageSize: 5)` use 100 rows even if some have no posts.
+An over-budget `posts` field returns `null` and a GraphQL input error. The root `blogPosts` list
+does not count toward this budget.
 
 ### Routable types
 
@@ -39,12 +47,14 @@ The four types implement core's `RoutableInterface` (`relative_url`, `redirect_c
 core's `route(url:)` query returns them. Core already deprecates `urlResolver` in favour of `route`.
 The blog home and search pages have no entity, so `route` returns them as `BlogIndexPage` and
 `BlogSearchPage`, which only carry the `RoutableInterface` fields. A redirect to either page, such
-as `/blog` after the route changed, returns that page with its `redirect_code`.
+as `/blog` after the route changed, returns that page with its `redirect_code`. The default paths
+`/blog` and `/blog/search?q=coffee` also work before the first permalink rebuild.
 
 ### pageSize cap
 
 The list queries (`blogPosts`, `blogCategories`, `blogTags`, `blogAuthors`) and the nested `posts`
-fields clamp `pageSize` to 100. `pageSize` or `currentPage` below 1 is an error.
+fields clamp `pageSize` to 100. Read the effective size from `page_info.page_size`. The defaults
+are 20 items and page 1. Values below 1 for either argument now produce an input error.
 
 ### BlogCategory.parent
 
@@ -68,32 +78,26 @@ when the caller may not read the parent.
 | `id` argument of `blogPost`, `blogCategory`, `blogTag`, `blogAuthor` (documented "Prefer uid") | `uid` |
 | `urlResolver` (core deprecation) | `route` |
 
-Not deprecated: `store_ids` on all types. Store views are not blog entities and core exposes them
-too, the `store` filter and the admin workflows still need them, and ids of store views cannot point
-at a hidden blog entity. The `id` filter key and `id` sort key stay as they are, since there is no uid
-filter yet. The create and update mutation inputs (`author_id`, `category_ids`, `tag_ids`, `parent_id`,
-`store_ids`) and the `id` arguments of the update and delete mutations are unchanged, there is no uid
-input yet.
+`store_ids` remains available on posts, categories and tags. It lists all assignments of a
+visible entity, including other store views. The `id` filter and sort key, integer mutation
+inputs and `views_count` remain available in 1.x.
 
 ## Behaviour changes
 
-The deprecated raw id fields no longer name entities the caller may not read. This is deliberate: an
-id of a draft-only or inactive category in `category_ids` told a visitor that a hidden entity exists.
-
-For a visitor (no token, a customer token, or an admin token without the entity's ACL resource), and
-for everyone while the blog is disabled for the store view:
+List items now include their stored links, just like detail queries. The following visibility
+rules apply to guests, customers and admins without the relevant entity permission.
 
 * `BlogPost.category_ids` and `tag_ids` list only categories and tags that are active and visible on the current store view.
 * `BlogPost.author_id` is null when the author is inactive.
 * `BlogCategory.parent_id` is null when the parent is inactive or not visible on the current store view. A top-level category keeps its stored value (0 or null).
 * Ids of entities that were deleted are left out or null as well, so a hidden entity cannot be told from a missing one.
 
-Admin tokens with the entity's ACL resource (`MageOS_Blog::category`, `::tag`, `::author`) still get
-every id. The nested fields (`categories`, `tags`, `author`, `parent`) always followed the same rule.
+An admin token with the corresponding ACL resource can still read that entity while the blog
+is disabled. The home and search pages require an enabled blog for every caller. The storefront
+`show_author` setting leaves GraphQL author data available. Headless clients control their own bylines.
 
-Client impact: code that read `category_ids` to find categories a post is assigned to gets fewer ids
-for visitors, the same ones `categories` returns. Code that used `category_ids` as the source of truth
-for admin screens should use an admin token.
+Magento DI supplies the new dependencies for resolvers, mappers and URL plugins. Update any
+custom code that constructs them directly or calls their parent constructors.
 
 ## Before and after
 
@@ -171,14 +175,14 @@ Routing.
 }
 ```
 
-## What changes in 2.0
+## Proposed for 2.0
 
-Removals proposed for 2.0. Each is listed as deprecated above, nothing else is removed.
+The following removals are under discussion in [issue #23](https://github.com/mage-os-lab/module-blog/issues/23).
 
 * `id` on `BlogPost`, `BlogCategory`, `BlogTag`, `BlogAuthor`.
 * `BlogPost.author_id`, `category_ids`, `tag_ids` and `BlogCategory.parent_id`.
 * Filter keys `author_id`, `category_id`, `tag_id`, `store_id`, `parent_id`.
 * The `id` argument of the four detail queries (`uid`, `url_key` and `slug` remain).
 
-Open for 2.0, not decided: uid arguments on the update and delete mutations, a uid filter next to
-the `id` filter key, and whether `store_ids` stays on the output types.
+Before removing numeric IDs, settle how filters and mutations will accept UIDs. The future
+of admin mutations, `store_ids` and `views_count` is also open.
