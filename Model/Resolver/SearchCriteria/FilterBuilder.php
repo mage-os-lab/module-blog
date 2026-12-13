@@ -9,13 +9,10 @@ use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\Api\SearchCriteriaInterface;
 use Magento\Framework\Api\SortOrder;
 use Magento\Framework\Api\SortOrderBuilder;
+use MageOS\Blog\Api\Data\CategoryInterface;
 
 /**
  * Builds a SearchCriteria from a GraphQL filter/sort/pagination argument set.
- *
- * Note: the brief called for FilterGroupBuilder to be injected as well, but
- * SearchCriteriaBuilder::addFilters() already wraps a filter list into a group
- * via an internal FilterGroupBuilder, so the extra dependency would be unused.
  */
 class FilterBuilder
 {
@@ -92,6 +89,24 @@ class FilterBuilder
     {
         $filters = [];
 
+        // Custom pivot filters apply immediately. Emit one condition so eq and in stay alternatives
+        // even on those fields. Required filters still go into their own groups.
+        if (isset($spec['eq'], $spec['in']) && \is_array($spec['in'])) {
+            $spec['in'][] = $spec['eq'];
+            unset($spec['eq']);
+        }
+
+        // The API uses 0 for the root. The self-referencing parent column stores it as NULL.
+        if ($repositoryField === CategoryInterface::PARENT_ID
+            && (($spec['eq'] ?? null) === 0 || \in_array(0, $spec['in'] ?? [], true))
+        ) {
+            $filters[] = $this->filterBuilder
+                ->setField($repositoryField)
+                ->setConditionType('null')
+                ->setValue('1')
+                ->create();
+        }
+
         if (\array_key_exists('eq', $spec) && $spec['eq'] !== null) {
             $filters[] = $this->filterBuilder
                 ->setField($repositoryField)
@@ -117,20 +132,15 @@ class FilterBuilder
                 ->create();
         }
 
-        if (\array_key_exists('from', $spec) && $spec['from'] !== null) {
-            $filters[] = $this->filterBuilder
-                ->setField($repositoryField)
-                ->setConditionType('gteq')
-                ->setValue($spec['from'])
-                ->create();
-        }
-
-        if (\array_key_exists('to', $spec) && $spec['to'] !== null) {
-            $filters[] = $this->filterBuilder
-                ->setField($repositoryField)
-                ->setConditionType('lteq')
-                ->setValue($spec['to'])
-                ->create();
+        // Magento's FilterProcessor combines from/to into one inclusive range.
+        foreach (['from', 'to'] as $bound) {
+            if (isset($spec[$bound])) {
+                $filters[] = $this->filterBuilder
+                    ->setField($repositoryField)
+                    ->setConditionType($bound)
+                    ->setValue($spec[$bound])
+                    ->create();
+            }
         }
 
         return $filters;

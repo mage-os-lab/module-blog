@@ -15,6 +15,7 @@
         "magento/module-search": "*",
         "magento/module-sitemap": "*",
         "magento/module-store": "*",
+        "magento/module-store-graph-ql": "*",
         "magento/module-ui": "*",
         "magento/module-url-rewrite": "*",
         "magento/module-url-rewrite-graph-ql": "*",

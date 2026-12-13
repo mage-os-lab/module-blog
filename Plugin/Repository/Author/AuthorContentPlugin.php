@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Plugin\Repository\Author;
 
-use \Exception;
+use Exception;
 use Magento\Cms\Model\Template\FilterProvider;
 use MageOS\Blog\Api\Data\AuthorInterface;
 use Psr\Log\LoggerInterface;

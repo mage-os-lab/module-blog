@@ -64,7 +64,9 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 
 Tested against Magento 2.4.6-p15, 2.4.7-p10, 2.4.8-p5, and 2.4.9, plus the equivalent Mage-OS releases.
 
-Requires `magento/module-url-rewrite-graph-ql` for the GraphQL URL resolver integration.
+GraphQL routing requires `Magento_UrlRewriteGraphQl` and `Magento_StoreGraphQl`. Composer installs both packages.
+On Mage-OS Minimal 4.1.0, also run `composer require "spomky-labs/aes-key-wrap:^7.0"` for the
+[missing token dependency](https://github.com/mage-os/generate-mirror-repo-js/issues/394).
 
 ## Storefront URLs
 
@@ -87,11 +89,17 @@ URL rewrites are populated on save by the repository plugins in `Plugin/Reposito
 
 Queries: `blogPost`, `blogPosts`, `blogCategory`, `blogCategories`, `blogTag`, `blogTags`, `blogAuthor`, `blogAuthors`. Each list query accepts `filter`, `sort`, `pageSize`, `currentPage` and returns `items` + `page_info` + `total_count`.
 
+Use `uid` for detail queries. Filters still take numeric IDs as strings. Posts accept `category`, `tag`, `author` and `store`. Category and tag lists accept `store`, and categories also accept `parent`. Use `parent: {eq: "0"}` for top-level categories. Legacy `*_id` keys still work. Send only one spelling per filter. Hidden and missing blog IDs both match nothing.
+
+A `BlogCategory`, `BlogTag` or `BlogAuthor` also has a `posts(filter, sort, pageSize, currentPage)` field returning `BlogPosts`. Visitors see only published posts on the current store view that belong to the parent. Every list caps `pageSize` at 100. Nested lists share a budget of 1,000 requested rows per query. Each parent counts separately. Fields over budget return `null` with a GraphQL error.
+
 Mutations: `createBlogPost`, `updateBlogPost`, `deleteBlogPost` (and the equivalent for category / tag / author). Every mutation requires an admin token and passes through `Magento\Framework\AuthorizationInterface` against the entity's ACL resource (`MageOS_Blog::post`, `MageOS_Blog::category`, `MageOS_Blog::tag`, `MageOS_Blog::author`).
 
 `urlResolver(url: "/blog/my-post")` returns `{ type: BLOG_POST, id, relative_url }`. Supported types: `BLOG_POST`, `BLOG_CATEGORY`, `BLOG_TAG`, `BLOG_AUTHOR`, and `BLOG_INDEX` / `BLOG_SEARCH` (id always 0) for the home and search pages.
 
-Full schema: `etc/schema.graphqls`.
+`route(url: "/blog/my-post")` returns a `BlogPost`, `BlogCategory`, `BlogTag` or `BlogAuthor` with its fields. The home and search pages resolve to `BlogIndexPage` and `BlogSearchPage` even before the first permalink rebuild. Redirects return the destination and its `redirect_code`. Both queries return `null` for an unknown URL or a page the caller cannot read.
+
+See the [full schema](etc/schema.graphqls) and the [GraphQL upgrade guide](docs/graphql-upgrade.md) for deprecated fields, replacements and proposed 2.0 changes.
 
 ## Upgrade notes
 

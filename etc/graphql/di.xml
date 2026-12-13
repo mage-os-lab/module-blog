@@ -1,6 +1,12 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- Minimal installs can have the resolver cache without any module contributing identities. -->
+    <type name="Magento\GraphQlResolverCache\Model\Resolver\Result\ResolverIdentityClassProvider">
+        <arguments>
+            <argument name="cacheableResolverClassNameIdentityMap" xsi:type="array"/>
+        </arguments>
+    </type>
     <type name="Magento\UrlRewriteGraphQl\Model\Resolver\UrlRewrite\CustomUrlLocator">
         <arguments>
             <argument name="urlLocators" xsi:type="array">
@@ -14,12 +20,17 @@
     <type name="Magento\UrlRewriteGraphQl\Model\DataProvider\EntityDataProviderComposite">
         <arguments>
             <argument name="dataProviders" xsi:type="array">
-                <item name="blog_post" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\UnsupportedRouteProvider</item>
-                <item name="blog_category" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\UnsupportedRouteProvider</item>
-                <item name="blog_tag" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\UnsupportedRouteProvider</item>
-                <item name="blog_author" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\UnsupportedRouteProvider</item>
-                <item name="blog_index" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\UnsupportedRouteProvider</item>
-                <item name="blog_search" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\UnsupportedRouteProvider</item>
+                <item name="blog_post" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
+                <item name="blog_category" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
+                <item name="blog_tag" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
+                <item name="blog_author" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\UrlRewriteGraphQl\Model\RoutableInterfaceTypeResolver">
+        <arguments>
+            <argument name="productTypeNameResolvers" xsi:type="array">
+                <item name="blog" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\RoutableTypeResolver</item>
             </argument>
         </arguments>
     </type>
@@ -28,7 +39,7 @@
                 type="MageOS\Blog\Plugin\Magento\UrlRewriteGraphQl\Model\Resolver\EntityUrl"/>
     </type>
     <type name="Magento\UrlRewriteGraphQl\Model\Resolver\Route">
-        <plugin name="mageos_blog_route_unsupported_is_null"
+        <plugin name="mageos_blog_route_hide_unreadable_entity"
                 type="MageOS\Blog\Plugin\Magento\UrlRewriteGraphQl\Model\Resolver\Route"/>
     </type>
 </config>

@@ -16,7 +16,7 @@ jobs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.3.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.1 # x-release-please-version
         id: supported-version
         with:
           project: ecosystem
@@ -36,9 +36,16 @@ jobs:
         run: echo "$MATRIX"
   check-extension:
     needs: compute_matrix
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.3.0 # x-release-please-version
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.4.1 # x-release-please-version
     with:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
+      # Mage-OS Minimal 4.1.0 omits the package its GraphQL token context needs.
+      # Remove once https://github.com/mage-os/generate-mirror-repo-js/issues/394 is fixed in the matrix.
+      # Magento 2.4.8's fixture handler fails on a missing cache tag file with 1.4.9.
+      # Remove the exclusion after https://github.com/colinmollenhour/Cm_Cache_Backend_File/issues/43 is fixed.
+      extra_requirements: |
+        spomky-labs/aes-key-wrap:^7.0
+        colinmollenhour/cache-backend-file:!=1.4.9
     secrets:
       composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
