@@ -1,6 +1,13 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- The URL resolver requires this map even without the catalog and CMS URL rewrite modules. -->
+    <type name="Magento\UrlRewriteGraphQl\Model\Resolver\UrlRewrite\UrlResolverIdentity">
+        <arguments>
+            <argument name="urlResolverIdentities" xsi:type="array"/>
+        </arguments>
+    </type>
+
     <preference for="MageOS\Blog\Api\Data\PostInterface"
                 type="MageOS\Blog\Model\Post"/>
     <preference for="MageOS\Blog\Api\Data\CategoryInterface"
