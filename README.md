@@ -64,7 +64,9 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 
 Tested against Magento 2.4.6-p15, 2.4.7-p10, 2.4.8-p5, and 2.4.9, plus the equivalent Mage-OS releases.
 
-Requires `magento/module-url-rewrite-graph-ql` for the GraphQL URL resolver integration.
+GraphQL routing requires `Magento_UrlRewriteGraphQl` and `Magento_StoreGraphQl`. Composer installs both packages.
+On Mage-OS Minimal 4.1.0, also run `composer require "spomky-labs/aes-key-wrap:^7.0"` for the
+[missing token dependency](https://github.com/mage-os/generate-mirror-repo-js/issues/394).
 
 ## Storefront URLs
 

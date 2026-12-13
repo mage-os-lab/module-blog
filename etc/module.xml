@@ -10,6 +10,7 @@
             <module name="Magento_Sitemap"/>
             <module name="Magento_Widget"/>
             <module name="Magento_GraphQl"/>
+            <module name="Magento_StoreGraphQl"/>
             <module name="Magento_UrlRewriteGraphQl"/>
         </sequence>
     </module>

@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 * GraphQL filters respect category, tag and store assignments, top-level categories and both bounds of publication date ranges.
+* The blog now requires `Magento_StoreGraphQl` so URL resolvers have a store context on minimal installations.
 
 ## [1.7.0](https://github.com/mage-os-lab/module-blog/compare/v1.6.0...v1.7.0) (2026-12-03)
 
