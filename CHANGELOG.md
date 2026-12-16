@@ -5,6 +5,30 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0](https://github.com/mage-os-lab/module-blog/compare/v1.7.0...v2.0.0) (2026-12-13)
+
+
+### ⚠ BREAKING CHANGES
+
+* **graphql:** Blog id fields now return ID! with a type prefix in the encoded value. Migrate numeric and uid lookups, raw relation fields, legacy filter keys, store IDs and views_count before upgrading.
+
+### Features
+
+* **graphql:** API improvements from [#23](https://github.com/mage-os-lab/module-blog/issues/23) (uid, filters, posts field, routable types, deprecations) ([71c9dd7](https://github.com/mage-os-lab/module-blog/commit/71c9dd7fa662ff9f1fedbe550690b7e58627bae1))
+* **graphql:** route the blog home and search pages ([c1b2467](https://github.com/mage-os-lab/module-blog/commit/c1b2467352fe324e95d1823f8b1c45fb61c16dee))
+* **graphql:** use type-prefixed IDs for blog reads and writes ([75432db](https://github.com/mage-os-lab/module-blog/commit/75432dbec4d88ace54e351db48e17ceca1b3d26d))
+* **rest:** add admin CRUD endpoints for blog entities ([0d0ca28](https://github.com/mage-os-lab/module-blog/commit/0d0ca28fc77a01e2846afecc2768c3bc14dbd4ed))
+
+
+### Bug Fixes
+
+* **graphql:** decode the full range of unsigned blog IDs ([5812b4b](https://github.com/mage-os-lab/module-blog/commit/5812b4be43b245a2f476d1caeab061803df084f9))
+* **graphql:** default missing cache identity maps on minimal installs ([b1a3558](https://github.com/mage-os-lab/module-blog/commit/b1a3558dbddb2e94eeda9458d45a9c5c22cf7f0d))
+* **graphql:** preserve relation and date filter semantics on blog lists ([1761000](https://github.com/mage-os-lab/module-blog/commit/17610009049e6ab24c87259583c37a4483c38a4f))
+* **graphql:** require the store context for blog URL resolution ([4afa00d](https://github.com/mage-os-lab/module-blog/commit/4afa00df2bc92ad1450d087363afcdb710951e2b))
+* **graphql:** resolve the default blog pages before the first permalink rebuild ([1e70e61](https://github.com/mage-os-lab/module-blog/commit/1e70e61967c8757c1a222b64b00a0a27c4506094))
+* **graphql:** support authenticated blog mutations on minimal installs ([fa59e74](https://github.com/mage-os-lab/module-blog/commit/fa59e74dbb8cfbda08b2237d43e77d89a5a05eb0))
+
 ## [Unreleased]
 
 ### Added
