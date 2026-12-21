@@ -16,7 +16,7 @@ jobs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.1 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.5.0 # x-release-please-version
         id: supported-version
         with:
           project: ecosystem
@@ -36,7 +36,7 @@ jobs:
         run: echo "$MATRIX"
   check-extension:
     needs: compute_matrix
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.4.1 # x-release-please-version
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.5.0 # x-release-please-version
     with:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
       # Mage-OS Minimal 4.1.0 omits the package its GraphQL token context needs.
