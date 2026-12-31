@@ -142,6 +142,29 @@ final class DetailTest extends TestCase
     }
 
     #[Test]
+    public function og_description_falls_back_to_the_excerpt_as_plain_text(): void
+    {
+        $this->registerPost($this->makePost([
+            'short_content' => '<style>.x{color:red}</style><p>Bold <strong>excerpt</strong> &amp; more</p>',
+        ]));
+
+        self::assertSame('Bold excerpt & more', $this->makeViewModel()->getOgTags()['og:description']);
+    }
+
+    #[Test]
+    public function json_ld_cannot_be_closed_by_a_title(): void
+    {
+        $this->registerPost($this->makePost(['title' => 'Hi </script><b>x</b>']));
+        $this->config->method('isJsonLdEnabled')->willReturn(true);
+        $this->storeManager->method('getStore')->willReturn($this->createStub(Store::class));
+
+        $json = $this->makeViewModel()->getJsonLd();
+
+        self::assertStringNotContainsString('</script>', $json);
+        self::assertSame('Hi </script><b>x</b>', json_decode($json, true)['headline']);
+    }
+
+    #[Test]
     public function get_json_ld_returns_empty_when_disabled(): void
     {
         $post = $this->makePost([]);
