@@ -50,6 +50,16 @@ final class BlogCacheIdentitiesTest extends TestCase
     }
 
     #[Test]
+    public function a_list_carries_the_list_tag_even_when_it_is_empty(): void
+    {
+        self::assertSame(['mageos_blog_post_list'], $this->subject()->postList([]));
+        self::assertSame(
+            ['mageos_blog_post_list', 'mageos_blog_post_3'],
+            $this->subject()->postList([$this->post(3)])
+        );
+    }
+
+    #[Test]
     public function builds_an_entity_tag_from_its_id(): void
     {
         self::assertSame(
@@ -92,6 +102,16 @@ final class BlogCacheIdentitiesTest extends TestCase
             public function posts(array $posts): array
             {
                 return $this->postIdentities($posts);
+            }
+
+            /**
+             * @param PostInterface[] $posts
+             *
+             * @return string[]
+             */
+            public function postList(array $posts): array
+            {
+                return $this->postListIdentities($posts);
             }
 
             /**

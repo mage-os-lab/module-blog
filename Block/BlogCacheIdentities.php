@@ -42,6 +42,20 @@ trait BlogCacheIdentities
     }
 
     /**
+     * Cache tags for a list of posts that changes when another post is published.
+     *
+     * The list tag is there even when the list is empty: the first post has to clear it.
+     *
+     * @param PostInterface[] $posts
+     *
+     * @return string[]
+     */
+    private function postListIdentities(array $posts): array
+    {
+        return [Post::LIST_CACHE_TAG, ...$this->postIdentities($posts)];
+    }
+
+    /**
      * Cache tag for a single entity, or none when the id is missing.
      *
      * @return string[]

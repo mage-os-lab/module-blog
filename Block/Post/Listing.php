@@ -21,7 +21,7 @@ class Listing extends Template implements IdentityInterface
         $viewModel = $this->getData('view_model');
 
         return $viewModel instanceof PostListing
-            ? $this->postIdentities($viewModel->getItems())
+            ? $this->postListIdentities($viewModel->getItems())
             : [];
     }
 }

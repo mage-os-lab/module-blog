@@ -26,7 +26,7 @@ class PostList extends AbstractWidget
      */
     public function getIdentities(): array
     {
-        return $this->postIdentities($this->getPosts());
+        return $this->postListIdentities($this->getPosts());
     }
 
     /**
