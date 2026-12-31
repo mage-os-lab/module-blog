@@ -169,6 +169,8 @@
                 <item name="mageos_blog_posts" xsi:type="object">MageOS\Blog\Model\Sitemap\ItemProvider\Post</item>
                 <item name="mageos_blog_categories" xsi:type="object">MageOS\Blog\Model\Sitemap\ItemProvider\Category</item>
                 <item name="mageos_blog_tags" xsi:type="object">MageOS\Blog\Model\Sitemap\ItemProvider\Tag</item>
+                <item name="mageos_blog_authors" xsi:type="object">MageOS\Blog\Model\Sitemap\ItemProvider\Author</item>
+                <item name="mageos_blog_index" xsi:type="object">MageOS\Blog\Model\Sitemap\ItemProvider\BlogIndex</item>
             </argument>
         </arguments>
     </type>

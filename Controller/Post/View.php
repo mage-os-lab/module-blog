@@ -16,6 +16,7 @@ use Magento\Store\Model\StoreManagerInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Model\BlogPostStatus;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\Seo\PageHead;
 use MageOS\Blog\Model\StoreVisibility;
 
 class View implements HttpGetActionInterface
@@ -30,6 +31,7 @@ class View implements HttpGetActionInterface
         private readonly Registry $registry,
         private readonly StoreManagerInterface $storeManager,
         private readonly StoreVisibility $storeVisibility,
+        private readonly PageHead $pageHead,
     ) {
     }
 
@@ -64,6 +66,10 @@ class View implements HttpGetActionInterface
         /** @var Page $page */
         $page = $this->resultFactory->create(ResultFactory::TYPE_PAGE);
         $page->getConfig()->getTitle()->set((string) ($post->getMetaTitle() ?: $post->getTitle()));
+        // The canonical link comes from post/head-meta.phtml.
+        $this->pageHead->setMeta($page->getConfig(), $post->getMetaDescription(), $post->getMetaKeywords());
+        $this->pageHead->setRobots($page->getConfig(), $post->getMetaRobots());
+
         return $page;
     }
 

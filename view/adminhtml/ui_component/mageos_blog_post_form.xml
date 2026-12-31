@@ -236,6 +236,7 @@
                 <select>
                     <settings>
                         <options class="MageOS\Blog\Model\Config\Source\Robots"/>
+                        <caption translate="true">-- Use Default --</caption>
                     </settings>
                 </select>
             </formElements>
