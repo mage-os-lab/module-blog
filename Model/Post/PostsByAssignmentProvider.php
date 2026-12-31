@@ -14,7 +14,7 @@ use MageOS\Blog\Model\BlogPostStatus;
 
 /**
  * Returns published posts assigned to a category / tag / author, scoped to
- * the current store, ordered by publish_date DESC. Used by the category /
+ * the current store, newest first. A category starts with its featured posts. Used by the category /
  * tag / author storefront detail ViewModels to populate their post listings.
  */
 class PostsByAssignmentProvider
@@ -30,14 +30,10 @@ class PostsByAssignmentProvider
      */
     public function byCategory(int $categoryId, int $storeId, int $limit = 50, int $page = 1): array
     {
-        return $this->load(
-            'mageos_blog_post_category',
-            'category_id',
-            $categoryId,
-            $storeId,
-            $limit,
-            $page,
-        );
+        $select = $this->pivotSelect('mageos_blog_post_category', 'category_id', $categoryId, $storeId)
+            ->order('p.is_featured DESC');
+
+        return $this->fetchPage($select, $limit, $page);
     }
 
     /**
@@ -133,7 +129,10 @@ class PostsByAssignmentProvider
     {
         return $this->resource->getConnection()->select()
             ->distinct()
-            ->from(['p' => $this->resource->getTableName('mageos_blog_post')], ['post_id', 'publish_date'])
+            ->from(
+                ['p' => $this->resource->getTableName('mageos_blog_post')],
+                ['post_id', 'publish_date', 'is_featured'],
+            )
             ->joinLeft(
                 ['s' => $this->resource->getTableName('mageos_blog_post_store')],
                 's.post_id = p.post_id',

@@ -349,3 +349,5 @@ Website,Website
 "%1 post(s) changed.","%1 post(s) changed."
 "Duplicate ""%1""","Duplicate ""%1"""
 "A copy is saved as a draft.","A copy is saved as a draft."
+"Featured","Featured"
+"Featured posts come first on the blog home and category pages.","Featured posts come first on the blog home and category pages."

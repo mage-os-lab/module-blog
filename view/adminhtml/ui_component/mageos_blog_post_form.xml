@@ -116,6 +116,30 @@
                 </date>
             </formElements>
         </field>
+        <field name="is_featured" formElement="checkbox" sortOrder="45">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="default" xsi:type="number">0</item>
+                </item>
+            </argument>
+            <settings>
+                <dataType>boolean</dataType>
+                <label translate="true">Featured</label>
+                <dataScope>is_featured</dataScope>
+                <notice translate="true">Featured posts come first on the blog home and category pages.</notice>
+            </settings>
+            <formElements>
+                <checkbox>
+                    <settings>
+                        <valueMap>
+                            <map name="false" xsi:type="number">0</map>
+                            <map name="true" xsi:type="number">1</map>
+                        </valueMap>
+                        <prefer>toggle</prefer>
+                    </settings>
+                </checkbox>
+            </formElements>
+        </field>
         <field name="author_id" formElement="select" sortOrder="50">
             <settings>
                 <dataType>text</dataType>

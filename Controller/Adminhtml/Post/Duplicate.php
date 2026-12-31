@@ -38,7 +38,7 @@ class Duplicate extends Action implements HttpPostActionInterface
         try {
             $copy = $this->copier->copy($this->repository->getById((int) $this->getRequest()->getParam('post_id')));
             // A new post, not a translation of the first one, and not at the top of the lists either.
-            $copy->setTranslationIds([]);
+            $copy->setTranslationIds([])->setIsFeatured(false);
             $copyId = (int) $this->repository->save($copy)->getPostId();
             $this->messageManager->addSuccessMessage((string) __('This is the copy. It is a draft.'));
 

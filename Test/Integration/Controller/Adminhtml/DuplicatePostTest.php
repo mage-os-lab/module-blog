@@ -38,6 +38,7 @@ class DuplicatePostTest extends AbstractBackendController
         $translation = $this->save('translation');
         $original = $this->save('original', static fn (PostInterface $post): PostInterface => $post
             ->setContent('<p>{{store url=""}}</p>')
+            ->setIsFeatured(true)
             ->setCategoryIds([$categoryId])
             ->setTranslationIds([$translation]));
 
@@ -49,6 +50,7 @@ class DuplicatePostTest extends AbstractBackendController
         self::assertSame('<p>{{store url=""}}</p>', $copy->getData('content'), 'the directive is not rendered');
         self::assertSame(BlogPostStatus::Draft->value, $copy->getStatus());
         self::assertNull($copy->getPublishDate());
+        self::assertFalse($copy->getIsFeatured());
         self::assertSame([$categoryId], $copy->getCategoryIds());
         self::assertSame([1], $copy->getStoreIds());
         self::assertSame([], $copy->getTranslationIds());

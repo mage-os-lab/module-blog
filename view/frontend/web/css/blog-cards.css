@@ -84,6 +84,16 @@
     display: block;
 }
 
+.mageos-blog-card__featured {
+    display: inline-block;
+    margin: 0 0 0.5rem;
+    padding: 0.125em 0.625em;
+    border-radius: 0.25rem;
+    background: var(--mageos-blog-chip-bg);
+    font-size: var(--mageos-blog-meta-size);
+    font-weight: 600;
+}
+
 .mageos-blog-card__title {
     font-size: var(--mageos-blog-h2);
     line-height: 1.25;

@@ -86,6 +86,7 @@ type BlogPost implements RoutableInterface @doc(description: "A blog post.") {
     author: BlogAuthor @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\AuthorResolver") @doc(description: "The author of this post, if any.")
     publish_date: String @doc(description: "ISO 8601 date/time the post was published or is scheduled to publish.")
     unpublish_date: String @doc(description: "Date/time in UTC when the post leaves the storefront, if any.")
+    is_featured: Boolean! @doc(description: "Whether the post is listed before the others on the blog home and category pages.")
     reading_time: Int @doc(description: "Estimated reading time in minutes.")
     status: BlogPostStatusEnum! @doc(description: "The post lifecycle status.")
     meta_title: String
@@ -129,11 +130,13 @@ input BlogPostFilterInput @doc(description: "Defines filters that can be applied
     category: BlogIdFilterInput
     tag: BlogIdFilterInput
     publish_date: FilterRangeTypeInput
+    is_featured: FilterEqualTypeInput
     store: FilterEqualTypeInput @doc(description: "Store view codes. Visitors can only filter by the current store.")
 }
 
 input BlogPostSortInput @doc(description: "Defines a sort order for a blog post query.") {
     publish_date: SortEnum
+    is_featured: SortEnum
     title: SortEnum
     reading_time: SortEnum
     id: SortEnum
@@ -149,6 +152,7 @@ input BlogPostCreateInput @doc(description: "Input for createBlogPost mutation."
     author: ID
     publish_date: String
     unpublish_date: String @doc(description: "Date/time in UTC when the post is archived. Must be after the publish date.")
+    is_featured: Boolean
     status: BlogPostStatusEnum = DRAFT
     meta_title: String
     meta_description: String
@@ -173,6 +177,7 @@ input BlogPostUpdateInput @doc(description: "Input for updateBlogPost mutation. 
     author: ID
     publish_date: String
     unpublish_date: String @doc(description: "Date/time in UTC when the post is archived. Must be after the publish date.")
+    is_featured: Boolean
     status: BlogPostStatusEnum
     meta_title: String
     meta_description: String

@@ -172,6 +172,17 @@
                 <visible>false</visible>
             </settings>
         </column>
+        <column name="is_featured" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <options class="Magento\Config\Model\Config\Source\Yesno"/>
+                <dataType>select</dataType>
+                <filter>select</filter>
+                <editor>
+                    <editorType>select</editorType>
+                </editor>
+                <label translate="true">Featured</label>
+            </settings>
+        </column>
         <column name="author_id" class="MageOS\Blog\Ui\Component\Listing\Column\AuthorName">
             <settings>
                 <bodyTmpl>ui/grid/cells/html</bodyTmpl>

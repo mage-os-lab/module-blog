@@ -57,11 +57,15 @@ Set an **Unpublish Date** in the post form, and cron changes the post to **Archi
 
 ## Duplicating a post
 
-**Duplicate** in the post form or in the grid opens a copy as a draft, with its own URL key. It keeps the texts, images, categories, tags, related items and store views. Dates, views and translations are not copied.
+**Duplicate** in the post form or in the grid opens a copy as a draft, with its own URL key. It keeps the texts, images, categories, tags, related items and store views. Dates, views, translations and **Featured** are not copied.
 
 ## Changing many posts at once
 
 Select posts in the grid and use **Actions** to publish or unpublish them, add them to a category, remove them from one or change their author. Adding a category keeps the others.
+
+## Featured posts
+
+Switch on **Featured** in the post form, or edit the column in the post grid. Featured posts come first on the blog home and on their category pages, newest first, with a "Featured" label. Tag, author and search pages keep their order. GraphQL and REST expose the field as `is_featured`.
 
 ## Previewing a post
 

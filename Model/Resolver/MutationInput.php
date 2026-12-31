@@ -54,7 +54,7 @@ class MutationInput
                 ?? throw new GraphQlInputException(__('Invalid blog post status.'));
         }
 
-        foreach (['status', 'position', 'is_active', 'include_in_menu', 'include_in_sidebar'] as $name) {
+        foreach (['status', 'position', 'is_active', 'is_featured', 'include_in_menu', 'include_in_sidebar'] as $name) {
             if (!isset($input[$name])) {
                 unset($input[$name]);
             }

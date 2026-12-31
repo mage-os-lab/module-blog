@@ -99,6 +99,16 @@ final class RestApiTest extends TestCase
         self::assertNull($row['unpublish_date'] ?? null);
     }
 
+    public function test_a_post_stays_featured_until_the_field_is_sent_again(): void
+    {
+        $row = $this->call('post', 'POST', 'posts', ['post' => ['title' => 'Post', 'is_featured' => true]]);
+        self::assertTrue($row['is_featured']);
+
+        $path = 'posts/' . $row['post_id'];
+        self::assertTrue($this->call('post', 'PUT', $path, ['post' => ['title' => 'Changed']])['is_featured']);
+        self::assertFalse($this->call('post', 'PUT', $path, ['post' => ['is_featured' => false]])['is_featured']);
+    }
+
     public function test_a_category_cannot_be_moved_below_its_own_child(): void
     {
         $parent = $this->call('category', 'POST', 'categories', ['category' => ['title' => 'Parent']]);

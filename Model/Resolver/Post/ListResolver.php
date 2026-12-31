@@ -29,11 +29,13 @@ class ListResolver implements ResolverInterface
         'category' => PostInterface::CATEGORY_IDS,
         'tag' => PostInterface::TAG_IDS,
         'publish_date' => 'publish_date',
+        'is_featured' => 'is_featured',
         'store' => PostInterface::STORE_IDS,
     ];
 
     private const SORT_FIELD_MAP = [
         'publish_date' => 'publish_date',
+        'is_featured' => 'is_featured',
         'title' => 'title',
         'reading_time' => 'reading_time',
         'id' => 'post_id',

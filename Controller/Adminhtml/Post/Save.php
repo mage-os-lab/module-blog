@@ -107,6 +107,9 @@ class Save extends Action implements HttpPostActionInterface
         if (isset($data['status'])) {
             $post->setStatus((int) $data['status']);
         }
+        if (isset($data['is_featured'])) {
+            $post->setIsFeatured((bool) $data['is_featured']);
+        }
         if (\array_key_exists('author_id', $data)) {
             $post->setAuthorId((int) $data['author_id'] ?: null);
         }

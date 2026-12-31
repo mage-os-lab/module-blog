@@ -30,6 +30,9 @@ $authorUrl = $viewModel->getAuthorUrl($post);
                  alt="<?= $escaper->escapeHtmlAttr($heroAlt); ?>">
         </a>
     <?php endif; ?>
+    <?php if ($post->getIsFeatured()): ?>
+        <p class="mageos-blog-card__featured"><?= $escaper->escapeHtml(__('Featured')); ?></p>
+    <?php endif; ?>
     <h2 class="mageos-blog-card__title">
         <a href="<?= $escaper->escapeUrl($postUrl); ?>"><?= $escaper->escapeHtml($post->getTitle()); ?></a>
     </h2>

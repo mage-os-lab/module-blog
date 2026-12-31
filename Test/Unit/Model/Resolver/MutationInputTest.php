@@ -42,6 +42,7 @@ final class MutationInputTest extends TestCase
     {
         self::assertSame([], $this->mapper()->map(['categories' => null, 'stores' => null]));
         self::assertSame(['parent_id' => null], $this->mapper()->map(['parent' => null]));
+        self::assertSame([], $this->mapper()->map(['is_featured' => null]));
         self::assertSame(
             ['author_id' => null, 'category_ids' => [], 'tag_ids' => [], 'store_ids' => []],
             $this->mapper()->map(['author' => null, 'categories' => [], 'tags' => [], 'stores' => []]),

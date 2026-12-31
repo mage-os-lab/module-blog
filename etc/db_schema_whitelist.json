@@ -11,6 +11,7 @@
             "author_id": true,
             "publish_date": true,
             "unpublish_date": true,
+            "is_featured": true,
             "reading_time": true,
             "views_count": true,
             "status": true,

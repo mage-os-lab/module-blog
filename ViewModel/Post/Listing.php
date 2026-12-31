@@ -120,15 +120,16 @@ class Listing implements ArgumentInterface, PostPresenterInterface
         }
 
         $storeId = $this->storeManager->getStore()->getId();
-        $sortOrder = $this->sortOrderBuilder
-            ->setField(PostInterface::PUBLISH_DATE)
-            ->setDirection(SortOrder::SORT_DESC)
-            ->create();
+        // post_id settles equal dates, so no post repeats or goes missing between pages.
+        foreach ([PostInterface::IS_FEATURED, PostInterface::PUBLISH_DATE, PostInterface::POST_ID] as $field) {
+            $this->criteriaBuilder->addSortOrder(
+                $this->sortOrderBuilder->setField($field)->setDirection(SortOrder::SORT_DESC)->create()
+            );
+        }
 
         $criteria = $this->criteriaBuilder
             ->addFilter(PostInterface::STATUS, BlogPostStatus::Published->value)
             ->addFilter(PostInterface::STORE_IDS, [$storeId, 0], 'in')
-            ->addSortOrder($sortOrder)
             ->setPageSize($this->getPageSize())
             ->setCurrentPage($this->getCurrentPage())
             ->create();

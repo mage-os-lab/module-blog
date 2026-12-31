@@ -24,6 +24,7 @@ class PostManagement implements PostManagementInterface
         PostInterface::AUTHOR_ID,
         PostInterface::PUBLISH_DATE,
         PostInterface::UNPUBLISH_DATE,
+        PostInterface::IS_FEATURED,
         PostInterface::STATUS,
         PostInterface::META_TITLE,
         PostInterface::META_DESCRIPTION,

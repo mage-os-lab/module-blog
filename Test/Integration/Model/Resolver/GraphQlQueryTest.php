@@ -319,6 +319,39 @@ final class GraphQlQueryTest extends TestCase
         self::assertNull($result['data']['cleared']['unpublish_date']);
     }
 
+    public function test_a_mutation_can_feature_a_post(): void
+    {
+        $post = $this->post('post', $this->category('some-category'));
+
+        $result = $this->execute(
+            'mutation Feature($id: ID!) {
+                updateBlogPost(id: $id, input: {is_featured: true}) { is_featured }
+                createBlogPost(input: {title: "Draft"}) { is_featured }
+            }',
+            ['id' => base64_encode('blogpost/' . $post)],
+            true
+        );
+
+        self::assertTrue($result['data']['updateBlogPost']['is_featured']);
+        self::assertFalse($result['data']['createBlogPost']['is_featured']);
+    }
+
+    public function test_posts_can_be_sorted_and_filtered_by_featured(): void
+    {
+        $category = $this->category('some-category');
+        $this->post('new', $category, '2023-01-01');
+        $repository = $this->objectManager->get(PostRepositoryInterface::class);
+        $repository->save($repository->getById($this->post('old', $category, '2021-01-01'))->setIsFeatured(true));
+
+        $data = $this->execute('{
+            sorted: blogPosts(sort: {is_featured: DESC, publish_date: DESC}) { items { url_key } }
+            featured: blogPosts(filter: {is_featured: {eq: "1"}}) { items { url_key } }
+        }')['data'];
+
+        self::assertSame(['old', 'new'], array_column($data['sorted']['items'], 'url_key'));
+        self::assertSame(['old'], array_column($data['featured']['items'], 'url_key'));
+    }
+
     public function test_admin_granted_only_post_access_cannot_manage_categories(): void
     {
         $result = $this->execute('mutation {createBlogCategory(input: {title: "Forbidden"}) {id}}', [], true);
