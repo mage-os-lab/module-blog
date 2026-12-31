@@ -19,6 +19,7 @@ use MageOS\Blog\Model\Post\Link\RelatedPostLinkManager;
 use MageOS\Blog\Model\Post\Link\RelatedProductLinkManager;
 use MageOS\Blog\Model\Post\Link\StoreLinkManager;
 use MageOS\Blog\Model\Post\Link\TagLinkManager;
+use MageOS\Blog\Model\Post\LinkValidator;
 use MageOS\Blog\Model\ResourceModel\Post as PostResource;
 use MageOS\Blog\Model\ResourceModel\Post\CollectionFactory as PostCollectionFactory;
 
@@ -35,6 +36,7 @@ class PostRepository implements PostRepositoryInterface
         private readonly TagLinkManager $tagLinks,
         private readonly RelatedPostLinkManager $relatedPostLinks,
         private readonly RelatedProductLinkManager $relatedProductLinks,
+        private readonly LinkValidator $linkValidator,
     ) {
     }
 
@@ -44,6 +46,7 @@ class PostRepository implements PostRepositoryInterface
             throw new CouldNotSaveException(__('Unsupported post entity: %1', $post::class));
         }
 
+        $this->linkValidator->validate($post);
         try {
             $this->resource->save($post);
         } catch (LocalizedException $e) {
