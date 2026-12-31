@@ -34,6 +34,7 @@ class LinkValidator
             [PostInterface::TAG_IDS, $post->getTagIds(), 'mageos_blog_tag', 'tag_id'],
             [PostInterface::RELATED_POST_IDS, $post->getRelatedPostIds(), 'mageos_blog_post', 'post_id'],
             [PostInterface::RELATED_PRODUCT_IDS, $post->getRelatedProductIds(), 'catalog_product_entity', 'entity_id'],
+            [PostInterface::TRANSLATION_IDS, $post->getTranslationIds(), 'mageos_blog_post', 'post_id'],
         ]);
     }
 

@@ -17,7 +17,7 @@ class View extends Template implements IdentityInterface
 
     /**
      * The post itself with its author and tags, plus the related posts rendered in its footer — editing
-     * one of those changes this page's markup too.
+     * one of those changes this page's markup too. The translations are in the head.
      *
      * @return string[]
      */
@@ -35,7 +35,8 @@ class View extends Template implements IdentityInterface
 
         return array_values(array_unique(array_merge(
             $this->postIdentities([$post, ...$viewModel->getRelatedPosts()]),
-            array_map(static fn (int $id): string => Tag::CACHE_TAG . '_' . $id, $post->getTagIds())
+            array_map(static fn (int $id): string => Tag::CACHE_TAG . '_' . $id, $post->getTagIds()),
+            array_map(static fn (int $id): string => Post::CACHE_TAG . '_' . $id, $post->getTranslationIds())
         )));
     }
 }

@@ -14,6 +14,7 @@ use MageOS\Blog\Model\Post\Link\RelatedPostLinkManager;
 use MageOS\Blog\Model\Post\Link\RelatedProductLinkManager;
 use MageOS\Blog\Model\Post\Link\StoreLinkManager as PostStoreLinkManager;
 use MageOS\Blog\Model\Post\Link\TagLinkManager;
+use MageOS\Blog\Model\Post\Link\TranslationLinkManager;
 use MageOS\Blog\Model\Tag\Link\StoreLinkManager as TagStoreLinkManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -103,6 +104,7 @@ final class LinkHydratorTest extends TestCase
             $tagStores ?? $this->createMock(TagStoreLinkManager::class),
             $this->createMock(RelatedPostLinkManager::class),
             $this->createMock(RelatedProductLinkManager::class),
+            $this->createMock(TranslationLinkManager::class),
         );
     }
 }

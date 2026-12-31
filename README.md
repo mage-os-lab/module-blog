@@ -57,6 +57,17 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 
 The link is signed and works for one hour, for anyone who has it, so it can be sent to a colleague for review. The page is never cached, tells search engines not to index it and does not count views. Rotating the encryption key ends all links at once.
 
+## Translations
+
+To give each language its own post, write one post per store view and select the others under **Stores > Translations** in one of them. The link works in both directions. Then:
+
+- the pages of all of them get `hreflang` tags, with `x-default` for the default store view
+- Magento's language switcher opens the translation instead of the home page
+
+A post assigned to a store view comes before one assigned to all store views. Unpublished translations are left out until they are published. When store views share a locale, the `hreflang` tag points to the first one, starting with the default store view. REST exposes the field as `translation_ids`.
+
+To print the tags with another module, remove the block `mageos_blog.post.hreflang`.
+
 ## Authors
 
 A post can have no author. Inactive authors can't be picked, but a post keeps the one it has. The Twitter, LinkedIn and website fields of an author take a full `https://` address; the form, REST and GraphQL refuse anything else. Values saved before this check stay until they are changed.

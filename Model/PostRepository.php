@@ -19,8 +19,10 @@ use MageOS\Blog\Model\Post\Link\RelatedPostLinkManager;
 use MageOS\Blog\Model\Post\Link\RelatedProductLinkManager;
 use MageOS\Blog\Model\Post\Link\StoreLinkManager;
 use MageOS\Blog\Model\Post\Link\TagLinkManager;
+use MageOS\Blog\Model\Post\Link\TranslationLinkManager;
 use MageOS\Blog\Model\Post\LinkValidator;
 use MageOS\Blog\Model\Post\ProductPageCache;
+use MageOS\Blog\Model\Post\TranslationPageCache;
 use MageOS\Blog\Model\ResourceModel\Post as PostResource;
 use MageOS\Blog\Model\ResourceModel\Post\CollectionFactory as PostCollectionFactory;
 
@@ -39,6 +41,8 @@ class PostRepository implements PostRepositoryInterface
         private readonly RelatedProductLinkManager $relatedProductLinks,
         private readonly LinkValidator $linkValidator,
         private readonly ProductPageCache $productPageCache,
+        private readonly TranslationLinkManager $translationLinks,
+        private readonly TranslationPageCache $translationPageCache,
     ) {
     }
 
@@ -72,8 +76,26 @@ class PostRepository implements PostRepositoryInterface
                 array_values(array_unique([...$previousProductIds, ...$post->getRelatedProductIds()]))
             );
         }
+        $this->saveTranslations($postId, $post->getTranslationIds());
 
         return $this->getById($postId);
+    }
+
+    /**
+     * @param int[] $translationIds
+     */
+    private function saveTranslations(int $postId, array $translationIds): void
+    {
+        $translationIds = array_diff($translationIds, [$postId]);
+        $previousIds = $this->translationLinks->getLinkedIds($postId);
+        if (array_diff($previousIds, $translationIds) === [] && array_diff($translationIds, $previousIds) === []) {
+            return;
+        }
+
+        $this->translationLinks->sync($postId, $translationIds);
+        $this->translationPageCache->clean(
+            array_values(array_unique([$postId, ...$previousIds, ...$translationIds]))
+        );
     }
 
     public function getById(int $id): PostInterface
@@ -147,6 +169,7 @@ class PostRepository implements PostRepositoryInterface
         $post->setCategoryIds($this->categoryLinks->getLinkedIds($id));
         $post->setTagIds($this->tagLinks->getLinkedIds($id));
         $post->setRelatedPostIds($this->relatedPostLinks->getLinkedIds($id));
+        $post->setTranslationIds($this->translationLinks->getLinkedIds($id));
         $post->setRelatedProductIds($this->relatedProductLinks->getLinkedIds($id));
     }
 }

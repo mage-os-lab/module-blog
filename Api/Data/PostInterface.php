@@ -32,6 +32,7 @@ interface PostInterface extends ExtensibleDataInterface
     public const CATEGORY_IDS = 'category_ids';
     public const TAG_IDS = 'tag_ids';
     public const RELATED_POST_IDS = 'related_post_ids';
+    public const TRANSLATION_IDS = 'translation_ids';
     public const RELATED_PRODUCT_IDS = 'related_product_ids';
 
     /** @return int|null */
@@ -249,6 +250,19 @@ interface PostInterface extends ExtensibleDataInterface
      * @return \MageOS\Blog\Api\Data\PostInterface
      */
     public function setRelatedPostIds(array $ids): self;
+
+    /**
+     * Posts that are this article in another language.
+     *
+     * @return int[]
+     */
+    public function getTranslationIds(): array;
+
+    /**
+     * @param int[] $ids
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
+    public function setTranslationIds(array $ids): self;
 
     /** @return int[] */
     public function getRelatedProductIds(): array;

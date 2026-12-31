@@ -59,6 +59,8 @@ class Config
 
     private const SITEMAP_FREQUENCIES = ['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never'];
 
+    private const XML_PATH_LOCALE = 'general/locale/code';
+
     public function __construct(private readonly ScopeConfigInterface $scopeConfig)
     {
     }
@@ -66,6 +68,11 @@ class Config
     public function isEnabled(?int $storeId = null): bool
     {
         return $this->scopeConfig->isSetFlag(self::XML_PATH_ENABLED, ScopeInterface::SCOPE_STORE, $storeId);
+    }
+
+    public function getLocale(?int $storeId = null): string
+    {
+        return $this->getText(self::XML_PATH_LOCALE, $storeId);
     }
 
     /**

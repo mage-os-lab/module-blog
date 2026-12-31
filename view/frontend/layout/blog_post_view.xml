@@ -22,6 +22,13 @@
                     <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Post\Detail</argument>
                 </arguments>
             </block>
+            <block class="Magento\Framework\View\Element\Template"
+                   name="mageos_blog.post.hreflang"
+                   template="MageOS_Blog::post/hreflang.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Post\Hreflang</argument>
+                </arguments>
+            </block>
         </referenceContainer>
         <referenceContainer name="content">
             <block class="MageOS\Blog\Block\Post\View"

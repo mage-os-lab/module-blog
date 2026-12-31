@@ -21,6 +21,15 @@
         </arguments>
     </type>
 
+    <!-- Before Magento's own switchers: "rewriteUrl" drops the post when it is not on the other store view. -->
+    <type name="Magento\Store\Model\StoreSwitcher">
+        <arguments>
+            <argument name="storeSwitchers" xsi:type="array">
+                <item name="mageosBlogPostTranslation" xsi:type="object" sortOrder="-10">MageOS\Blog\Model\StoreSwitcher\PostTranslation</item>
+            </argument>
+        </arguments>
+    </type>
+
     <preference for="MageOS\Blog\Api\Management\PostManagementInterface"
                 type="MageOS\Blog\Model\Management\PostManagement"/>
     <preference for="MageOS\Blog\Api\Management\CategoryManagementInterface"

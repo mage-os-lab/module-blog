@@ -261,4 +261,22 @@
                     referenceTable="mageos_blog_post" referenceColumn="post_id"
                     onDelete="CASCADE"/>
     </table>
+    <table name="mageos_blog_post_translation" resource="default" engine="innodb"
+           comment="MageOS Blog Post Translations">
+        <column xsi:type="int" name="post_id" nullable="false" unsigned="true" comment="Post ID"/>
+        <column xsi:type="int" name="translation_post_id" nullable="false" unsigned="true"
+                comment="Post ID of the translation"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="post_id"/>
+            <column name="translation_post_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="MAGEOS_BLOG_POST_TRANSLATION_POST_ID"
+                    table="mageos_blog_post_translation" column="post_id"
+                    referenceTable="mageos_blog_post" referenceColumn="post_id"
+                    onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="MAGEOS_BLOG_POST_TRANSLATION_TRANSLATION_POST_ID"
+                    table="mageos_blog_post_translation" column="translation_post_id"
+                    referenceTable="mageos_blog_post" referenceColumn="post_id"
+                    onDelete="CASCADE"/>
+    </table>
 </schema>

@@ -306,6 +306,17 @@ class Post extends AbstractExtensibleModel implements PostInterface, IdentityInt
         return $this->setData(self::RELATED_POST_IDS, array_map('intval', $ids));
     }
 
+    public function getTranslationIds(): array
+    {
+        $ids = $this->getData(self::TRANSLATION_IDS);
+        return \is_array($ids) ? array_map('intval', $ids) : [];
+    }
+
+    public function setTranslationIds(array $ids): self
+    {
+        return $this->setData(self::TRANSLATION_IDS, array_map('intval', $ids));
+    }
+
     public function getRelatedProductIds(): array
     {
         $ids = $this->getData(self::RELATED_PRODUCT_IDS);

@@ -28,6 +28,7 @@ final class LinkValidatorTest extends TestCase
     #[TestWith(['tag_ids'])]
     #[TestWith(['related_post_ids'])]
     #[TestWith(['related_product_ids'])]
+    #[TestWith(['translation_ids'])]
     public function test_a_post_with_an_unknown_link_is_not_saved(string $field): void
     {
         $post = Bootstrap::getObjectManager()->create(PostInterfaceFactory::class)->create()
