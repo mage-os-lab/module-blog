@@ -51,6 +51,10 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 | `mageos_blog/sitemap/{post,category,tag,author,index}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
 | `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`, with the posts of the store view. |
 
+## Authors
+
+A post can have no author. Inactive authors can't be picked, but a post keeps the one it has.
+
 ## Compatibility
 
 | | PHP 8.2 | PHP 8.3 | PHP 8.4 |
@@ -93,8 +97,6 @@ The 2.0 schema uses opaque, type-prefixed `id: ID!` values for posts, categories
 
 ```graphql
 {
-A post can have no author. Inactive authors can't be picked, but a post keeps the one it has.
-
   blogCategory(url_key: "news") {
     id
     title

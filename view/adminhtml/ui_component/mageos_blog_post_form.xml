@@ -350,7 +350,13 @@
         <field name="related_product_ids" formElement="select" sortOrder="20">
             <argument name="data" xsi:type="array">
                 <item name="config" xsi:type="array">
-                    <item name="component" xsi:type="string">Magento_Ui/js/form/element/ui-select</item>
+                    <item name="component" xsi:type="string">MageOS_Blog/js/form/element/product-select</item>
+                    <item name="searchOptions" xsi:type="boolean">true</item>
+                    <item name="searchUrl" xsi:type="url" path="mageos_blog/post/searchProducts"/>
+                    <item name="filterPlaceholder" xsi:type="string" translate="true">Product name or SKU</item>
+                    <item name="emptyOptionsHtml" xsi:type="string" translate="true">Type to search for products</item>
+                    <item name="filterRateLimit" xsi:type="string">400</item>
+                    <item name="filterRateLimitMethod" xsi:type="string">notifyWhenChangesStop</item>
                     <item name="filterOptions" xsi:type="boolean">true</item>
                     <item name="chipsEnabled" xsi:type="boolean">true</item>
                     <item name="disableLabel" xsi:type="boolean">true</item>
