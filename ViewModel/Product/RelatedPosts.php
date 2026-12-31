@@ -8,6 +8,7 @@ use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -42,7 +43,8 @@ class RelatedPosts implements ArgumentInterface, PostPresenterInterface
         private readonly AuthorRepositoryInterface $authorRepository,
         private readonly Config $config,
         private readonly PostsByAssignmentProvider $provider,
-        private readonly Permalink $permalink
+        private readonly Permalink $permalink,
+        private readonly TimezoneInterface $localeDate,
     ) {
     }
 
@@ -165,5 +167,10 @@ class RelatedPosts implements ArgumentInterface, PostPresenterInterface
     private function permalink(): Permalink
     {
         return $this->permalink;
+    }
+
+    private function localeDate(): TimezoneInterface
+    {
+        return $this->localeDate;
     }
 }

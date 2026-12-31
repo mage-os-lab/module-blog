@@ -16,6 +16,7 @@ use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Controller\Post\View as PostViewController;
 use MageOS\Blog\Model\Config;
 use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
+use MageOS\Blog\Test\Unit\ViewModel\TimezoneFixture;
 use MageOS\Blog\ViewModel\Post\Detail;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -251,6 +252,7 @@ final class DetailTest extends TestCase
             $this->searchCriteriaBuilder,
             $this->relatedPostsProvider,
             PermalinkFixture::create(),
+            TimezoneFixture::create(),
         );
     }
 }

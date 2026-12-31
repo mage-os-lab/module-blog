@@ -7,6 +7,7 @@ namespace MageOS\Blog\ViewModel\Post;
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\DataObject;
 use Magento\Framework\Registry;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -31,7 +32,8 @@ class Detail implements ArgumentInterface, PostPresenterInterface
         private readonly TagRepositoryInterface $tagRepository,
         private readonly SearchCriteriaBuilder $searchCriteriaBuilder,
         private readonly RelatedPostsProviderInterface $relatedPostsProvider,
-        private readonly Permalink $permalink
+        private readonly Permalink $permalink,
+        private readonly TimezoneInterface $localeDate,
     ) {
     }
 
@@ -77,6 +79,11 @@ class Detail implements ArgumentInterface, PostPresenterInterface
     private function permalink(): Permalink
     {
         return $this->permalink;
+    }
+
+    private function localeDate(): TimezoneInterface
+    {
+        return $this->localeDate;
     }
 
     public function getFeaturedImageAlt(?PostInterface $post = null): string
