@@ -223,6 +223,38 @@
     margin: 0;
 }
 
+/* ---------------- Related products ---------------- */
+
+.mageos-blog-related-products__grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    gap: 1.5rem;
+}
+
+.mageos-blog-related-products__item a {
+    display: block;
+    text-decoration: none;
+}
+
+/* Themes give the image wrapper a fixed width, wider than a narrow column. */
+.mageos-blog-related-products__item .product-image-container {
+    display: block;
+    width: 100%;
+}
+
+.mageos-blog-related-products__item img {
+    width: 100%;
+    height: auto;
+}
+
+.mageos-blog-related-products__name {
+    display: block;
+    margin: 0.5rem 0 0.25rem;
+}
+
 /* ---------------- Pagination ---------------- */
 
 .mageos-blog-pagination {
