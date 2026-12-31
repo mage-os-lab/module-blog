@@ -83,7 +83,6 @@
 "Could not save the blog post: %1","Could not save the blog post: %1"
 "Could not save the blog tag: %1","Could not save the blog tag: %1"
 "Default Robots","Default Robots"
-"Default: article. Override per post when needed.","Default: article. Override per post when needed."
 "Delete ""%1""","Delete ""%1"""
 "Describe the image for screen readers and search engines. Leave blank only if the image is purely decorative.","Describe the image for screen readers and search engines. Leave blank only if the image is purely decorative."
 "Edit Author","Edit Author"
@@ -302,3 +301,6 @@ Title,Title
 Twitter,Twitter
 Unpublish,Unpublish
 Website,Website
+"""%1"" must be a whole number.","""%1"" must be a whole number."
+"""%1"" must be greater than zero.","""%1"" must be greater than zero."
+"Unknown value ""%1"". Use: %2","Unknown value ""%1"". Use: %2"

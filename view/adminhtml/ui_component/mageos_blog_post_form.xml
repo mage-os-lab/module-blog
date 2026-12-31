@@ -255,13 +255,20 @@
                 <dataScope>og_description</dataScope>
             </settings>
         </field>
-        <field name="og_type" formElement="input" sortOrder="70">
+        <field name="og_type" formElement="select" sortOrder="70">
             <settings>
                 <dataType>text</dataType>
                 <label translate="true">OpenGraph Type</label>
                 <dataScope>og_type</dataScope>
-                <notice translate="true">Default: article. Override per post when needed.</notice>
             </settings>
+            <formElements>
+                <select>
+                    <settings>
+                        <options class="MageOS\Blog\Model\Config\Source\OgType"/>
+                        <caption translate="true">-- Use Default --</caption>
+                    </settings>
+                </select>
+            </formElements>
         </field>
     </fieldset>
 
