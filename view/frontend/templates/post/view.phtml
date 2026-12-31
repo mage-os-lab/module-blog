@@ -40,7 +40,7 @@ $relatedPosts = $viewModel->getRelatedPosts();
             <?php else: ?>
                 <?= $escaper->escapeHtml($authorName); ?>
             <?php endif; ?>
-            <?php if ($publishDate !== '' || ($readingTime !== null && $readingTime > 0)): ?>
+            <?php if ($publishDate !== ''): /* the reading time brings its own dot */ ?>
                 <?= $escaper->escapeHtml(' · '); ?>
             <?php endif; ?>
         <?php endif; ?>
