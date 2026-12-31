@@ -51,6 +51,12 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 | `mageos_blog/sitemap/{post,category,tag,author,index}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
 | `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`, with the posts of the store view. |
 
+## Previewing a post
+
+**Preview** in the post form opens the last saved version on the storefront, whatever its status. With several store views, the arrow next to the button lists them. **Save and Continue Edit** saves without leaving the form.
+
+The link is signed and works for one hour, for anyone who has it, so it can be sent to a colleague for review. The page is never cached, tells search engines not to index it and does not count views. Rotating the encryption key ends all links at once.
+
 ## Authors
 
 A post can have no author. Inactive authors can't be picked, but a post keeps the one it has. The Twitter, LinkedIn and website fields of an author take a full `https://` address; the form, REST and GraphQL refuse anything else. Values saved before this check stay until they are changed.

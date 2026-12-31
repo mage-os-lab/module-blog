@@ -14,6 +14,13 @@
         </arguments>
     </type>
 
+    <!-- The preview link is made in the admin but opens the storefront. Not shared: it is scoped to one store. -->
+    <type name="MageOS\Blog\Model\Post\PreviewLink">
+        <arguments>
+            <argument name="urlBuilder" xsi:type="object" shared="false">Magento\Framework\Url</argument>
+        </arguments>
+    </type>
+
     <preference for="MageOS\Blog\Api\Management\PostManagementInterface"
                 type="MageOS\Blog\Model\Management\PostManagement"/>
     <preference for="MageOS\Blog\Api\Management\CategoryManagementInterface"

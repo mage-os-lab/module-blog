@@ -57,7 +57,7 @@ class Save extends Action implements HttpPostActionInterface
 
             $this->messageManager->addSuccessMessage((string) __('Post saved.'));
 
-            if ((int) $this->getRequest()->getParam('back')) {
+            if ($this->getRequest()->getParam('back')) {
                 return $result->setPath('*/*/edit', ['post_id' => (int) $saved->getPostId()]);
             }
             return $result->setPath('*/*/');

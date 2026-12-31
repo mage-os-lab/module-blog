@@ -295,6 +295,16 @@
     font-weight: 600;
 }
 
+/* ---------------- Preview of an unpublished post ---------------- */
+
+.mageos-blog-preview-notice {
+    margin: 0 0 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #d9a400;
+    background: #fff8e1;
+    color: #4a3800;
+}
+
 /* ---------------- Empty state ---------------- */
 
 .mageos-blog-empty {
