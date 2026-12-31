@@ -29,13 +29,21 @@ class Post extends AbstractExtensibleModel implements PostInterface, IdentityInt
     {
         $identities = [self::CACHE_TAG . '_' . $this->getId()];
 
-        // Saving a draft changes no list; publishing, editing and unpublishing do.
-        $statuses = [$this->getStatus(), (int) $this->getOrigData(self::STATUS)];
-        if (\in_array(BlogPostStatus::Published->value, $statuses, true)) {
+        if ($this->changesStorefront()) {
             $identities[] = self::LIST_CACHE_TAG;
         }
 
         return $identities;
+    }
+
+    /**
+     * Saving a draft changes no page; publishing, editing and unpublishing do.
+     */
+    public function changesStorefront(): bool
+    {
+        $statuses = [$this->getStatus(), (int) $this->getOrigData(self::STATUS)];
+
+        return \in_array(BlogPostStatus::Published->value, $statuses, true);
     }
 
     public function getPostId(): ?int

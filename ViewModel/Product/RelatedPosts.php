@@ -82,6 +82,26 @@ class RelatedPosts implements ArgumentInterface, PostPresenterInterface
         );
     }
 
+    /**
+     * The product whose related posts belong on this page, also when it has none yet.
+     * Null when the feature is off.
+     */
+    public function getProductId(): ?int
+    {
+        // Module flag first: layout XML cannot see it, so a disabled module
+        // must still render nothing even when the feature flag is on.
+        if (!$this->config->isEnabled()
+            || !$this->config->isRelatedPostsEnabled()
+            || $this->config->getRelatedPostsLimit() <= 0
+        ) {
+            return null;
+        }
+
+        $productId = (int) $this->getCurrentProduct()?->getId();
+
+        return $productId > 0 ? $productId : null;
+    }
+
     public function getTitle(): string
     {
         return $this->config->getRelatedPostsTitle();
@@ -92,31 +112,15 @@ class RelatedPosts implements ArgumentInterface, PostPresenterInterface
      */
     private function resolve(): array
     {
-        // Module flag first: layout XML cannot see it, so a disabled module
-        // must still render nothing even when the feature flag is on.
-        if (!$this->config->isEnabled() || !$this->config->isRelatedPostsEnabled()) {
-            return [];
-        }
-
-        $limit = $this->config->getRelatedPostsLimit();
-        if ($limit <= 0) {
-            return [];
-        }
-
-        $product = $this->getCurrentProduct();
-        if ($product === null) {
-            return [];
-        }
-
-        $productId = (int) $product->getId();
-        if ($productId <= 0) {
+        $productId = $this->getProductId();
+        if ($productId === null) {
             return [];
         }
 
         return $this->provider->byProduct(
             $productId,
             (int) $this->storeManager->getStore()->getId(),
-            $limit
+            $this->config->getRelatedPostsLimit()
         );
     }
 
