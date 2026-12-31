@@ -50,6 +50,19 @@ class Listing implements ArgumentInterface, PostPresenterInterface
         return $this->fetchResults()['items'];
     }
 
+    public function getTitle(): string
+    {
+        return $this->config->getIndexTitle();
+    }
+
+    /**
+     * Admin-authored HTML above the posts. Only on the first page: the next ones continue the list.
+     */
+    public function getIntro(): string
+    {
+        return $this->getCurrentPage() === 1 ? $this->config->getIndexIntro() : '';
+    }
+
     public function getTotalCount(): int
     {
         return $this->fetchResults()['total'];

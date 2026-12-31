@@ -283,4 +283,47 @@ final class ConfigTest extends TestCase
 
         self::assertTrue((new Config($scopeConfig))->isBreadcrumbsEnabled(3));
     }
+
+    /**
+     * @param array<string, string> $values
+     * @param string[] $expected title, meta title, intro, meta description
+     */
+    #[Test]
+    #[DataProvider('blogHomeSettings')]
+    public function empty_blog_home_settings_fall_back(array $values, array $expected): void
+    {
+        $scopeConfig = $this->createStub(ScopeConfigInterface::class);
+        $scopeConfig->method('getValue')->willReturnCallback(
+            static fn (string $path): ?string => $values[$path] ?? null
+        );
+        $config = new Config($scopeConfig);
+
+        self::assertSame($expected, [
+            $config->getIndexTitle(),
+            $config->getIndexMetaTitle(),
+            $config->getIndexIntro(),
+            $config->getIndexMetaDescription(),
+        ]);
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, string[]}>
+     */
+    public static function blogHomeSettings(): array
+    {
+        return [
+            'nothing set' => [[], ['Blog', 'Blog', '', '']],
+            'only spaces' => [[Config::XML_PATH_INDEX_TITLE => '  '], ['Blog', 'Blog', '', '']],
+            'title only' => [[Config::XML_PATH_INDEX_TITLE => 'Stories'], ['Stories', 'Stories', '', '']],
+            'all set' => [
+                [
+                    Config::XML_PATH_INDEX_TITLE => 'Stories',
+                    Config::XML_PATH_INDEX_META_TITLE => 'Stories and tips',
+                    Config::XML_PATH_INDEX_INTRO => '<p>Welcome</p>',
+                    Config::XML_PATH_INDEX_META_DESCRIPTION => 'All our tips',
+                ],
+                ['Stories', 'Stories and tips', '<p>Welcome</p>', 'All our tips'],
+            ],
+        ];
+    }
 }

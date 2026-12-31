@@ -351,3 +351,8 @@ Website,Website
 "A copy is saved as a draft.","A copy is saved as a draft."
 "Featured","Featured"
 "Featured posts come first on the blog home and category pages.","Featured posts come first on the blog home and category pages."
+"Heading of the blog home, also used in the breadcrumbs and the RSS feed. Leave empty for ""Blog"".","Heading of the blog home, also used in the breadcrumbs and the RSS feed. Leave empty for ""Blog""."
+"Intro Text","Intro Text"
+"Shown above the posts, on the first page only. HTML is allowed.","Shown above the posts, on the first page only. HTML is allowed."
+"Title","Title"
+"Title for search engines and the browser tab. Leave empty to use the title.","Title for search engines and the browser tab. Leave empty to use the title."

@@ -181,6 +181,6 @@ final class BreadcrumbsTest extends TestCase
         $urlBuilder = $this->createStub(\Magento\Framework\UrlInterface::class);
         $urlBuilder->method('getUrl')->willReturn('https://shop.test/');
 
-        return new TrailBuilder($urlBuilder, PermalinkFixture::create());
+        return new TrailBuilder($urlBuilder, PermalinkFixture::create(), $this->createStub(Config::class));
     }
 }

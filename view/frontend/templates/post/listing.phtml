@@ -10,8 +10,14 @@ use MageOS\Blog\ViewModel\Post\Listing as PostListing;
 /** @var PostListing $viewModel */
 $viewModel = $block->getData('view_model');
 $items = $viewModel->getItems();
+$intro = $viewModel->getIntro();
 ?>
 <div class="mageos-blog mageos-blog-container">
+    <?php if ($intro !== ''): ?>
+        <div class="mageos-blog-context">
+            <div class="mageos-blog-context__description"><?= /** @noEscape */ $intro; ?></div>
+        </div>
+    <?php endif; ?>
     <?php if ($items === []): ?>
         <p class="mageos-blog-empty">
             <?= $escaper->escapeHtml(__('No posts yet.')); ?>

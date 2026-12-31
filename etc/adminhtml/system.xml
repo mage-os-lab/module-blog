@@ -58,6 +58,25 @@
                 </field>
             </group>
 
+            <group id="index" translate="label" sortOrder="17" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Blog Home</label>
+                <field id="title" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Title</label>
+                    <comment>Heading of the blog home, also used in the breadcrumbs and the RSS feed. Leave empty for "Blog".</comment>
+                </field>
+                <field id="intro" translate="label comment" type="textarea" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Intro Text</label>
+                    <comment>Shown above the posts, on the first page only. HTML is allowed.</comment>
+                </field>
+                <field id="meta_title" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Meta Title</label>
+                    <comment>Title for search engines and the browser tab. Leave empty to use the title.</comment>
+                </field>
+                <field id="meta_description" translate="label" type="textarea" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Meta Description</label>
+                </field>
+            </group>
+
             <group id="post" translate="label" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Post Defaults</label>
                 <field id="posts_per_page" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">

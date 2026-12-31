@@ -33,7 +33,8 @@ class Index implements HttpGetActionInterface
 
         /** @var Page $page */
         $page = $this->resultFactory->create(ResultFactory::TYPE_PAGE);
-        $page->getConfig()->getTitle()->set((string) __('Blog'));
+        $page->getConfig()->getTitle()->set($this->config->getIndexMetaTitle());
+        $this->pageHead->setMeta($page->getConfig(), $this->config->getIndexMetaDescription());
         $this->pageHead->setCanonical($page->getConfig(), $this->permalink->getIndexPath());
 
         return $page;
