@@ -10,6 +10,7 @@ use Magento\Framework\Exception\CouldNotDeleteException;
 use Magento\Framework\Exception\CouldNotSaveException;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Stdlib\DateTime\DateTime;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\Data\PostSearchResultsInterface;
 use MageOS\Blog\Api\Data\PostSearchResultsInterfaceFactory;
@@ -22,9 +23,11 @@ use MageOS\Blog\Model\Post\Link\TagLinkManager;
 use MageOS\Blog\Model\Post\Link\TranslationLinkManager;
 use MageOS\Blog\Model\Post\LinkValidator;
 use MageOS\Blog\Model\Post\ProductPageCache;
+use MageOS\Blog\Model\Post\StoreHandover;
 use MageOS\Blog\Model\Post\TranslationPageCache;
 use MageOS\Blog\Model\ResourceModel\Post as PostResource;
 use MageOS\Blog\Model\ResourceModel\Post\CollectionFactory as PostCollectionFactory;
+use MageOS\Blog\Model\Url\RewriteHandover;
 
 class PostRepository implements PostRepositoryInterface
 {
@@ -43,6 +46,9 @@ class PostRepository implements PostRepositoryInterface
         private readonly ProductPageCache $productPageCache,
         private readonly TranslationLinkManager $translationLinks,
         private readonly TranslationPageCache $translationPageCache,
+        private readonly StoreHandover $storeHandover,
+        private readonly RewriteHandover $rewriteHandover,
+        private readonly DateTime $dateTime,
     ) {
     }
 
@@ -54,6 +60,12 @@ class PostRepository implements PostRepositoryInterface
 
         $this->linkValidator->validate($post);
         $changesStorefront = $post->changesStorefront();
+        $published = BlogPostStatus::Published->value;
+        $isNewlyPublished = $post->getStatus() === $published && (int) $post->getOrigData('status') !== $published;
+        if ($isNewlyPublished && $post->getPublishDate() === null) {
+            // The lists sort by this date: without it a new post would come last.
+            $post->setPublishDate($this->dateTime->gmtDate());
+        }
         try {
             $this->resource->save($post);
         } catch (LocalizedException $e) {
@@ -76,7 +88,10 @@ class PostRepository implements PostRepositoryInterface
                 array_values(array_unique([...$previousProductIds, ...$post->getRelatedProductIds()]))
             );
         }
-        $this->saveTranslations($postId, $post->getTranslationIds());
+        $linksChanged = $this->saveTranslations($postId, $post->getTranslationIds());
+        if ($linksChanged || $isNewlyPublished) {
+            $this->handOverStoreViews($postId);
+        }
 
         return $this->getById($postId);
     }
@@ -84,18 +99,41 @@ class PostRepository implements PostRepositoryInterface
     /**
      * @param int[] $translationIds
      */
-    private function saveTranslations(int $postId, array $translationIds): void
+    private function saveTranslations(int $postId, array $translationIds): bool
     {
         $translationIds = array_diff($translationIds, [$postId]);
         $previousIds = $this->translationLinks->getLinkedIds($postId);
         if (array_diff($previousIds, $translationIds) === [] && array_diff($translationIds, $previousIds) === []) {
-            return;
+            return false;
         }
 
         $this->translationLinks->sync($postId, $translationIds);
         $this->translationPageCache->clean(
             array_values(array_unique([$postId, ...$previousIds, ...$translationIds]))
         );
+
+        return true;
+    }
+
+    /**
+     * A store view shows one post of a translation group: the most specific one that is published.
+     */
+    private function handOverStoreViews(int $postId): void
+    {
+        $posts = [];
+        foreach ([$postId, ...$this->translationLinks->getLinkedIds($postId)] as $id) {
+            $posts[$id] = $this->getById($id);
+        }
+
+        foreach ($this->storeHandover->resolve($posts) as $id => $newPostIds) {
+            foreach ($newPostIds as $storeId => $newPostId) {
+                $this->rewriteHandover->execute($id, $posts[$newPostId], $storeId);
+            }
+            $posts[$id]->setStoreIds(
+                $this->storeHandover->remaining($posts[$id]->getStoreIds(), array_keys($newPostIds))
+            );
+            $this->save($posts[$id]);
+        }
     }
 
     public function getById(int $id): PostInterface

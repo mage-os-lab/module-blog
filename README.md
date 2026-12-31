@@ -59,12 +59,17 @@ The link is signed and works for one hour, for anyone who has it, so it can be s
 
 ## Translations
 
-To give each language its own post, write one post per store view and select the others under **Stores > Translations** in one of them. The link works in both directions. Then:
+To give a store view its own post, open a post and choose the store view at the top of the form. The list shows what each store view uses: its own version, a shared post or nothing.
+
+- **Create version** copies the post as a draft for that store view. The storefront keeps the shared post until you publish the draft.
+- **Link existing post** is for translations you already have. **Stores > Translations** in the form does the same for several posts at once.
+
+The link works in both directions. Then:
 
 - the pages of all of them get `hreflang` tags, with `x-default` for the default store view
 - Magento's language switcher opens the translation instead of the home page
 
-A post assigned to a store view comes before one assigned to all store views. Unpublished translations are left out until they are published. When store views share a locale, the `hreflang` tag points to the first one, starting with the default store view. REST exposes the field as `translation_ids`.
+A store view shows one post of the group. When a translation is published, its store view is taken off the shared post, and the old URL redirects to the translation. "All Store Views" then becomes a list of the other store views, so a store view you add later has to be selected. Unpublished translations are left out until they are published. When store views share a locale, the `hreflang` tag points to the first one, starting with the default store view. REST exposes the field as `translation_ids`.
 
 To print the tags with another module, remove the block `mageos_blog.post.hreflang`.
 

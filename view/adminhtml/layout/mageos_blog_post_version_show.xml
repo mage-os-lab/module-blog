@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="MageOS_Blog::css/post-versions.css"/>
+    </head>
+    <body>
+        <referenceContainer name="page.main.actions">
+            <block class="MageOS\Blog\Block\Adminhtml\Post\StoreSwitcher" name="mageos_blog.post.store_switcher">
+                <arguments>
+                    <argument name="use_confirm" xsi:type="boolean">false</argument>
+                    <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Adminhtml\PostVersions</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <referenceContainer name="content">
+            <block name="mageos_blog.post.versions" template="MageOS_Blog::post/versions.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Adminhtml\PostVersions</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
