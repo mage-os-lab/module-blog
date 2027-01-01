@@ -54,7 +54,7 @@ class Save extends Action implements HttpPostActionInterface
 
             $this->messageManager->addSuccessMessage((string) __('Tag saved.'));
 
-            if ((int) $this->getRequest()->getParam('back')) {
+            if ($this->getRequest()->getParam('back')) {
                 return $result->setPath('*/*/edit', ['tag_id' => (int) $saved->getTagId()]);
             }
             return $result->setPath('*/*/');
