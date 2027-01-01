@@ -8,7 +8,9 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Exception\InputException;
+use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Api\Data\PostInterface;
+use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Model\Post\LinkValidator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +32,54 @@ final class LinkValidatorTest extends TestCase
         $this->expectExceptionMessage('Unknown ID in "tag_ids": 8, 9');
 
         $this->validator(['7'])->validate($this->post([7, 8, 9]));
+    }
+
+    #[Test]
+    public function an_unknown_author_is_refused(): void
+    {
+        $post = $this->createMock(PostInterface::class);
+        $post->method('getAuthorId')->willReturn(5);
+
+        $this->expectException(InputException::class);
+        $this->expectExceptionMessage('Unknown ID in "author_id": 5');
+
+        $this->validator([])->validate($post);
+    }
+
+    #[Test]
+    public function an_unknown_parent_category_is_refused(): void
+    {
+        $category = $this->createMock(CategoryInterface::class);
+        $category->method('getParentId')->willReturn(5);
+
+        $this->expectException(InputException::class);
+        $this->expectExceptionMessage('Unknown ID in "parent_id": 5');
+
+        $this->validator([])->validateCategory($category);
+    }
+
+    #[Test]
+    public function unknown_store_views_of_a_category_are_refused(): void
+    {
+        $category = $this->createMock(CategoryInterface::class);
+        $category->method('getStoreIds')->willReturn([0, 9]);
+
+        $this->expectException(InputException::class);
+        $this->expectExceptionMessage('Unknown ID in "store_ids": 9');
+
+        $this->validator(['0'])->validateCategory($category);
+    }
+
+    #[Test]
+    public function unknown_store_views_of_a_tag_are_refused(): void
+    {
+        $tag = $this->createMock(TagInterface::class);
+        $tag->method('getStoreIds')->willReturn([0, 9]);
+
+        $this->expectException(InputException::class);
+        $this->expectExceptionMessage('Unknown ID in "store_ids": 9');
+
+        $this->validator(['0'])->validateTag($tag);
     }
 
     #[Test]
