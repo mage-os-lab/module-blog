@@ -74,8 +74,6 @@
     font-family: var(--mageos-blog-font-serif);
     font-size: 1.056em;
     line-height: 1.8;
-    /* Long unbroken strings (URLs, identifiers) must wrap instead of spilling out of the column. */
-    overflow-wrap: break-word;
 }
 
 .mageos-blog-post__content > * + * {
@@ -132,6 +130,20 @@
 .mageos-blog-post__content pre code {
     background: transparent;
     padding: 0;
+}
+
+/* A wide table scrolls on its own. Its cells keep whole words, or the columns would shrink to single letters. */
+.mageos-blog-post__content table { overflow-wrap: break-word; }
+
+@media (max-width: 1023px) {
+    .mageos-blog-post__content table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
+@media (min-width: 1024px) {
+    .mageos-blog-post__content:has(table) { overflow-x: auto; }
 }
 
 /* ---------------- Post footer: tags + share + related ---------------- */
@@ -259,6 +271,7 @@
 
 .mageos-blog-pagination {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
     justify-content: center;
     align-items: center;
