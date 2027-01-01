@@ -108,6 +108,18 @@ final class PostPresenterConformanceTest extends TestCase
 
     #[Test]
     #[DataProvider('viewModels')]
+    public function an_inactive_author_is_named_without_a_link(string $kind): void
+    {
+        $this->showAuthor(true);
+        $this->authorRepository->method('getById')->willReturn($this->author('Jane Doe', 'jane-doe', false));
+        $vm = $this->make($kind);
+
+        self::assertSame('Jane Doe', $vm->getAuthorName($this->post(7)));
+        self::assertNull($vm->getAuthorUrl($this->post(7)));
+    }
+
+    #[Test]
+    #[DataProvider('viewModels')]
     public function author_is_null_when_the_post_has_no_author(string $kind): void
     {
         $this->showAuthor(true);
@@ -278,11 +290,12 @@ final class PostPresenterConformanceTest extends TestCase
         return $post;
     }
 
-    private function author(string $name, string $slug): AuthorInterface&Stub
+    private function author(string $name, string $slug, bool $active = true): AuthorInterface&Stub
     {
         $author = $this->createStub(AuthorInterface::class);
         $author->method('getName')->willReturn($name);
         $author->method('getSlug')->willReturn($slug);
+        $author->method('getIsActive')->willReturn($active);
 
         return $author;
     }

@@ -93,7 +93,8 @@ trait PostPresenterTrait
             return null;
         }
         $author = $this->loadAuthor($post);
-        if ($author === null) {
+        if ($author === null || !$author->getIsActive()) {
+            // An inactive author has no page; the name is still shown.
             return null;
         }
         $slug = (string) $author->getSlug();

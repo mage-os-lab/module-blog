@@ -72,7 +72,7 @@ class Detail implements ArgumentInterface, PostPresenterInterface, PaginationInt
         }
 
         return $this->urlBuilder->getBaseUrl(['_type' => UrlInterface::URL_TYPE_MEDIA])
-            . 'mageos_blog/author/' . $author->getAvatar();
+            . 'mageos_blog/author/' . ltrim($author->getAvatar(), '/');
     }
 
     public function getEmail(): ?string
