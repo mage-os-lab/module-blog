@@ -22,7 +22,7 @@ Thanks for wanting to help. This module is open source under OSL-3.0 and welcome
    vendor/bin/phpcs --standard=phpcs.xml.dist
    vendor/bin/php-cs-fixer fix --dry-run --diff --allow-risky=yes
    ```
-   All four must pass. CI runs the same ones plus integration tests against a live Magento install.
+   All four must pass. CI runs the same ones plus integration and browser tests against a live Magento install. For a storefront change, run the [browser tests](Test/e2e/README.md) too.
 6. If the change is user-facing (storefront behavior, admin UI, GraphQL surface), add a `CHANGELOG.md` entry under `## [Unreleased]`.
 7. Keep PRs small. Two 200-line PRs review faster than one 400-line PR.
 

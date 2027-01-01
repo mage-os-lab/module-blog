@@ -205,7 +205,7 @@ vendor/bin/php-cs-fixer fix --dry-run --diff --allow-risky=yes
 XDEBUG_MODE=coverage vendor/bin/infection --threads=4
 ```
 
-Integration tests live under `Test/Integration/` and run in CI against a live Magento install via `graycoreio/github-actions-magento2`.
+Integration tests live under `Test/Integration/` and run in CI against a live Magento install via `graycoreio/github-actions-magento2`. The Playwright tests in [`Test/e2e/`](Test/e2e/README.md) run there on Luma, and on your own shop with any theme.
 
 ## Contributing
 

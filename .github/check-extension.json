@@ -1,0 +1,8 @@
+{
+    "$schema": "https://raw.githubusercontent.com/graycoreio/github-actions-magento2/main/resolve-check-config/check-extension.schema.json",
+    "jobs": {
+        "e2e-test": {
+            "disable_admin_2fa": true
+        }
+    }
+}
