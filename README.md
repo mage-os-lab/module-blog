@@ -51,6 +51,10 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 | `mageos_blog/sitemap/{post,category,tag,author,index}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
 | `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`, with the posts of the store view. |
 
+## Duplicating a post
+
+**Duplicate** in the post form or in the grid opens a copy as a draft, with its own URL key. It keeps the texts, images, categories, tags, related items and store views. Dates, views and translations are not copied.
+
 ## Previewing a post
 
 **Preview** in the post form opens the last saved version on the storefront, whatever its status. With several store views, the arrow next to the button lists them. **Save and Continue Edit** saves without leaving the form, here and in the category, tag and author forms.
