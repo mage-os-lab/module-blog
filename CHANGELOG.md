@@ -5,6 +5,20 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1](https://github.com/mage-os-lab/module-blog/compare/v2.0.0...v2.0.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **graphql:** keep the catalog and CMS URL providers when the blog adds its own ([a18db16](https://github.com/mage-os-lab/module-blog/commit/a18db16bd470df2c6a857a3a61edb9b6d60f3677))
+* **graphql:** keep the catalog and CMS URL providers when the blog adds its own ([815a82b](https://github.com/mage-os-lab/module-blog/commit/815a82b7d34a303fc4b3fb0b7381cc04ca17cf87))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump the graycore-actions group with 2 updates ([08157d3](https://github.com/mage-os-lab/module-blog/commit/08157d3dea8748fe300d22cc163a4697e06d8b85))
+* **deps:** bump the graycore-actions group with 2 updates ([5d45289](https://github.com/mage-os-lab/module-blog/commit/5d45289a5e45d90d8a8508e9099588f61e57b781))
+
 ## [2.0.0](https://github.com/mage-os-lab/module-blog/compare/v1.7.0...v2.0.0) (2026-12-13)
 
 
