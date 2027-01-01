@@ -41,6 +41,7 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 | Path | Purpose |
 | --- | --- |
 | `mageos_blog/general/enabled` | Master kill switch. Router and cron both short-circuit when off. |
+| `mageos_blog/general/show_in_menu` | Blog link and categories in the main menu, off by default. See [Main menu](#main-menu). |
 | `mageos_blog/index/{title,intro,meta_title,meta_description}` | Heading, intro text and meta tags of the blog home, per store view. The title also names the blog in breadcrumbs and the RSS feed. |
 | `mageos_blog/post/posts_per_page` | Listing pagination size. |
 | `mageos_blog/post/default_robots` | Fallback `meta robots` value for posts that don't override it. |
@@ -63,6 +64,12 @@ Set an **Unpublish Date** in the post form, and cron changes the post to **Archi
 ## Changing many posts at once
 
 Select posts in the grid and use **Actions** to publish or unpublish them, add them to a category, remove them from one or change their author. Adding a category keeps the others.
+
+## Main menu
+
+Switch on **Stores → Configuration → Blog → Blog → General → Show in Main Menu** to add a **Blog** link to the main menu. It is off by default and can differ per store view. The blog categories with **Include in Menu** come below it, nested like in the admin and sorted by position. A category whose parent is not in the menu moves up to the first level.
+
+It works on Luma, and on Hyvä with the companion package. Hyvä's standard menu shows one level below **Blog**.
 
 ## Sidebar
 

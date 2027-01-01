@@ -15,6 +15,7 @@ use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Api\Data\CategorySearchResultsInterface;
 use MageOS\Blog\Api\Data\CategorySearchResultsInterfaceFactory;
 use MageOS\Blog\Model\Category\Link\StoreLinkManager;
+use MageOS\Blog\Model\Menu\MenuCache;
 use MageOS\Blog\Model\Post\LinkValidator;
 use MageOS\Blog\Model\ResourceModel\Category as CategoryResource;
 use MageOS\Blog\Model\ResourceModel\Category\CollectionFactory as CategoryCollectionFactory;
@@ -29,6 +30,7 @@ class CategoryRepository implements CategoryRepositoryInterface
         private readonly CollectionProcessorInterface $collectionProcessor,
         private readonly StoreLinkManager $storeLinks,
         private readonly LinkValidator $linkValidator,
+        private readonly MenuCache $menuCache,
     ) {
     }
 
@@ -39,6 +41,7 @@ class CategoryRepository implements CategoryRepositoryInterface
         }
 
         $this->linkValidator->validateCategory($category);
+        $wasInMenu = $this->isStoredInMenu((int) $category->getCategoryId());
         try {
             $this->resource->save($category);
         } catch (LocalizedException $e) {
@@ -50,6 +53,9 @@ class CategoryRepository implements CategoryRepositoryInterface
 
         $categoryId = (int) $category->getCategoryId();
         $this->storeLinks->sync($categoryId, $category->getStoreIds());
+        if ($wasInMenu || $category->getIncludeInMenu()) {
+            $this->menuCache->clean();
+        }
 
         return $this->getById($categoryId);
     }
@@ -104,10 +110,14 @@ class CategoryRepository implements CategoryRepositoryInterface
         if (!$category instanceof Category) {
             throw new CouldNotDeleteException(__('Unsupported category entity: %1', $category::class));
         }
+        $wasInMenu = $this->isStoredInMenu((int) $category->getCategoryId());
         try {
             $this->resource->delete($category);
         } catch (\Exception $e) {
             throw new CouldNotDeleteException(__('Could not delete the blog category: %1', $e->getMessage()), $e);
+        }
+        if ($wasInMenu) {
+            $this->menuCache->clean();
         }
 
         return true;
@@ -116,6 +126,23 @@ class CategoryRepository implements CategoryRepositoryInterface
     public function deleteById(int $id): bool
     {
         return $this->delete($this->getById($id));
+    }
+
+    /**
+     * Read from the database: a category saved over the API does not know its previous values.
+     */
+    private function isStoredInMenu(int $categoryId): bool
+    {
+        $connection = $this->resource->getConnection();
+        if (!$connection) {
+            return false;
+        }
+
+        return (bool) $connection->fetchOne(
+            $connection->select()
+                ->from($this->resource->getMainTable(), [CategoryInterface::INCLUDE_IN_MENU])
+                ->where(CategoryInterface::CATEGORY_ID . ' = ?', $categoryId)
+        );
     }
 
     private function hydrateLinks(CategoryInterface $category): void

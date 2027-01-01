@@ -11,6 +11,7 @@ class Config
 {
     public const XML_PATH_ENABLED = 'mageos_blog/general/enabled';
     public const XML_PATH_SHOW_AUTHOR = 'mageos_blog/general/show_author';
+    public const XML_PATH_SHOW_IN_MENU = 'mageos_blog/general/show_in_menu';
 
     public const XML_PATH_PERMALINK_ROUTE = 'mageos_blog/permalink/route';
     public const XML_PATH_PERMALINK_SEARCH = 'mageos_blog/permalink/search';
@@ -91,6 +92,11 @@ class Config
     public function isShowAuthor(?int $storeId = null): bool
     {
         return $this->scopeConfig->isSetFlag(self::XML_PATH_SHOW_AUTHOR, ScopeInterface::SCOPE_STORE, $storeId);
+    }
+
+    public function isShowInMenu(?int $storeId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_PATH_SHOW_IN_MENU, ScopeInterface::SCOPE_STORE, $storeId);
     }
 
     /**

@@ -42,6 +42,18 @@ final class ConfigTest extends TestCase
     }
 
     #[Test]
+    public function is_show_in_menu_reads_flag_via_scope_config(): void
+    {
+        $scopeConfig = $this->createMock(ScopeConfigInterface::class);
+        $scopeConfig->expects(self::once())
+            ->method('isSetFlag')
+            ->with('mageos_blog/general/show_in_menu', ScopeInterface::SCOPE_STORE, 5)
+            ->willReturn(true);
+
+        self::assertTrue((new Config($scopeConfig))->isShowInMenu(5));
+    }
+
+    #[Test]
     public function get_posts_per_page_coerces_string_to_int(): void
     {
         $scopeConfig = $this->createMock(ScopeConfigInterface::class);

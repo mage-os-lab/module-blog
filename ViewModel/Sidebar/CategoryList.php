@@ -4,19 +4,14 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\ViewModel\Sidebar;
 
-use Magento\Framework\Api\SearchCriteriaBuilder;
-use Magento\Framework\Api\SortOrder;
-use Magento\Framework\Api\SortOrderBuilder;
 use Magento\Framework\DataObject\IdentityInterface;
-use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
-use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Model\Category;
+use MageOS\Blog\Model\Category\Tree;
 use MageOS\Blog\Model\Post;
 use MageOS\Blog\Model\Post\PostsByAssignmentProvider;
-use MageOS\Blog\Model\Url\Permalink;
 
 /**
  * The categories with "Include in Sidebar", as a tree with the number of posts.
@@ -26,13 +21,9 @@ use MageOS\Blog\Model\Url\Permalink;
 class CategoryList implements ArgumentInterface, IdentityInterface
 {
     public function __construct(
-        private readonly CategoryRepositoryInterface $repository,
-        private readonly SearchCriteriaBuilder $criteriaBuilder,
-        private readonly SortOrderBuilder $sortOrderBuilder,
+        private readonly Tree $tree,
         private readonly PostsByAssignmentProvider $postsProvider,
-        private readonly StoreManagerInterface $storeManager,
-        private readonly UrlInterface $urlBuilder,
-        private readonly Permalink $permalink
+        private readonly StoreManagerInterface $storeManager
     ) {
     }
 
@@ -41,22 +32,14 @@ class CategoryList implements ArgumentInterface, IdentityInterface
      */
     public function getTree(): array
     {
-        $storeId = (int) $this->storeManager->getStore()->getId();
-        $categories = [];
-        foreach ($this->load($storeId) as $category) {
-            $categories[(int) $category->getCategoryId()] = $category;
-        }
-
-        $byParent = [];
-        foreach ($categories as $category) {
-            $parentId = (int) $category->getParentId();
-            // A category stays visible when its parent is not: it moves up to the first level.
-            $byParent[isset($categories[$parentId]) ? $parentId : 0][] = $category;
-        }
+        $categories = $this->tree->get(CategoryInterface::INCLUDE_IN_SIDEBAR);
 
         return $categories === []
             ? []
-            : $this->nodes($byParent, 0, $this->postsProvider->countsByCategory($storeId));
+            : $this->withCounts(
+                $categories,
+                $this->postsProvider->countsByCategory((int) $this->storeManager->getStore()->getId())
+            );
     }
 
     /**
@@ -68,46 +51,22 @@ class CategoryList implements ArgumentInterface, IdentityInterface
     }
 
     /**
-     * @param array<int, CategoryInterface[]> $byParent
+     * @param array<int, array<string, mixed>> $categories
      * @param array<int, int> $counts
      * @return list<Node>
      */
-    private function nodes(array $byParent, int $parentId, array $counts): array
+    private function withCounts(array $categories, array $counts): array
     {
         $nodes = [];
-        foreach ($byParent[$parentId] ?? [] as $category) {
-            $id = (int) $category->getCategoryId();
+        foreach ($categories as $category) {
             $nodes[] = [
-                'title' => $category->getTitle(),
-                'url' => $this->urlBuilder->getUrl(
-                    '',
-                    ['_direct' => $this->permalink->getCategoryPath($category->getUrlKey())]
-                ),
-                'count' => $counts[$id] ?? 0,
-                'children' => $this->nodes($byParent, $id, $counts),
+                'title' => $category['title'],
+                'url' => $category['url'],
+                'count' => $counts[$category['id']] ?? 0,
+                'children' => $this->withCounts($category['children'], $counts),
             ];
         }
 
         return $nodes;
-    }
-
-    /**
-     * @return CategoryInterface[]
-     */
-    private function load(int $storeId): array
-    {
-        foreach ([CategoryInterface::POSITION, CategoryInterface::TITLE] as $field) {
-            $this->criteriaBuilder->addSortOrder(
-                $this->sortOrderBuilder->setField($field)->setDirection(SortOrder::SORT_ASC)->create()
-            );
-        }
-
-        return $this->repository->getList(
-            $this->criteriaBuilder
-                ->addFilter(CategoryInterface::IS_ACTIVE, 1)
-                ->addFilter(CategoryInterface::INCLUDE_IN_SIDEBAR, 1)
-                ->addFilter(CategoryInterface::STORE_IDS, [$storeId, 0], 'in')
-                ->create()
-        )->getItems();
     }
 }

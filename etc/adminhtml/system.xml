@@ -21,6 +21,11 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>Set to No for brand-published blogs: author names and links disappear from the storefront pages, and the author pages return 404. Authors stay in the admin. This covers the storefront only: the GraphQL API still returns authors. Flush the cache after changing it, or cached pages keep the old output.</comment>
                 </field>
+                <field id="show_in_menu" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Show in Main Menu</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Adds a "Blog" link to the main menu, with the blog categories that have "Include in Menu" below it. Flush the cache after changing it.</comment>
+                </field>
             </group>
 
             <group id="permalink" translate="label comment" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1">

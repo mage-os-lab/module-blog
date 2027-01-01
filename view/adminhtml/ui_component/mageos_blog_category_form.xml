@@ -160,6 +160,7 @@
             <settings>
                 <dataType>boolean</dataType>
                 <label translate="true">Include in Menu</label>
+                <notice translate="true">Shows the category below "Blog" in the main menu. The "Blog" link is switched on in Stores &gt; Configuration &gt; Blog &gt; Blog &gt; General.</notice>
                 <dataScope>include_in_menu</dataScope>
             </settings>
             <formElements>

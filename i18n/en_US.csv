@@ -370,3 +370,6 @@ Website,Website
 "All months","All months"
 "No posts published in this period.","No posts published in this period."
 "blog archive page","blog archive page"
+"Show in Main Menu","Show in Main Menu"
+"Adds a ""Blog"" link to the main menu, with the blog categories that have ""Include in Menu"" below it. Flush the cache after changing it.","Adds a ""Blog"" link to the main menu, with the blog categories that have ""Include in Menu"" below it. Flush the cache after changing it."
+"Shows the category below ""Blog"" in the main menu. The ""Blog"" link is switched on in Stores > Configuration > Blog > Blog > General.","Shows the category below ""Blog"" in the main menu. The ""Blog"" link is switched on in Stores > Configuration > Blog > Blog > General."

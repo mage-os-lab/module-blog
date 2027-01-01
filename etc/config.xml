@@ -6,6 +6,7 @@
             <general>
                 <enabled>0</enabled>
                 <show_author>1</show_author>
+                <show_in_menu>0</show_in_menu>
             </general>
             <permalink>
                 <route>blog</route>
