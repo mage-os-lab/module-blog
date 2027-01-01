@@ -398,6 +398,10 @@ type BlogSearchPage implements RoutableInterface @doc(description: "The blog sea
 
 }
 
+type BlogArchivePage implements RoutableInterface @doc(description: "The blog archive page, as the route query returns it. Its relative_url keeps the query string.") {
+
+}
+
 enum UrlRewriteEntityTypeEnum @doc(description: "Extended with blog entity types.") {
     BLOG_POST
     BLOG_CATEGORY
@@ -405,4 +409,5 @@ enum UrlRewriteEntityTypeEnum @doc(description: "Extended with blog entity types
     BLOG_AUTHOR
     BLOG_INDEX @doc(description: "The blog home page. Its id is always 0.")
     BLOG_SEARCH @doc(description: "The blog search page. Its id is always 0.")
+    BLOG_ARCHIVE @doc(description: "The blog archive page. Its id is always 0.")
 }

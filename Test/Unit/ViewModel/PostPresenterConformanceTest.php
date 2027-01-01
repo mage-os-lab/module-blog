@@ -21,8 +21,11 @@ use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Api\RelatedPostsProviderInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\Post\ArchiveMonths;
 use MageOS\Blog\Model\Post\PostsByAssignmentProvider;
 use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
+use MageOS\Blog\ViewModel\Archive\Listing as ArchiveListing;
+use MageOS\Blog\ViewModel\Archive\MonthLinks;
 use MageOS\Blog\ViewModel\Author\Detail as AuthorDetail;
 use MageOS\Blog\ViewModel\Category\Detail as CategoryDetail;
 use MageOS\Blog\ViewModel\Post\Detail as PostDetail;
@@ -30,6 +33,7 @@ use MageOS\Blog\ViewModel\Post\Listing as PostListing;
 use MageOS\Blog\ViewModel\Post\PostPresenterInterface;
 use MageOS\Blog\ViewModel\Product\RelatedPosts;
 use MageOS\Blog\ViewModel\Search\Results as SearchResults;
+use MageOS\Blog\ViewModel\Sidebar\RecentPosts;
 use MageOS\Blog\ViewModel\Tag\Detail as TagDetail;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -73,6 +77,8 @@ final class PostPresenterConformanceTest extends TestCase
             'listing' => ['listing'],
             'post' => ['post'],
             'related' => ['related'],
+            'archive' => ['archive'],
+            'sidebar' => ['sidebar'],
         ];
     }
 
@@ -232,6 +238,27 @@ final class PostPresenterConformanceTest extends TestCase
                 PermalinkFixture::create(),
                 $this->localeDate,
                 $this->createStub(RequestInterface::class),
+            ),
+            'archive' => new ArchiveListing(
+                $this->createStub(RequestInterface::class),
+                $this->createStub(ArchiveMonths::class),
+                $this->createStub(MonthLinks::class),
+                $this->createStub(PostsByAssignmentProvider::class),
+                $storeManager,
+                $this->urlBuilder,
+                $this->authorRepository,
+                $this->config,
+                PermalinkFixture::create(),
+                $this->localeDate,
+            ),
+            'sidebar' => new RecentPosts(
+                $this->createStub(PostsByAssignmentProvider::class),
+                $storeManager,
+                $this->urlBuilder,
+                $this->authorRepository,
+                $this->config,
+                PermalinkFixture::create(),
+                $this->localeDate,
             ),
             default => new SearchResults(
                 $this->createStub(RequestInterface::class),

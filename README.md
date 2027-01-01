@@ -47,8 +47,8 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 | `mageos_blog/seo/og_default_type` | Default `og:type`, one of the [global types](https://ogp.me/#types). Usually `article`. |
 | `mageos_blog/seo/json_ld_enabled` | Emit `Article` JSON-LD on post detail pages. |
 | `mageos_blog/seo/twitter_site` | Twitter handle used for `twitter:site`. |
-| `mageos_blog/permalink/{route,search,category,tag,author}` | Blog route and the URL segments of the search, category, tag and author pages, per store view. See [Storefront URLs](#storefront-urls). |
-| `mageos_blog/sidebar/*` | Per-widget toggles for search, recent posts, category list, tag cloud, archive. |
+| `mageos_blog/permalink/{route,search,archive,category,tag,author}` | Blog route and the URL segments of the search, archive, category, tag and author pages, per store view. See [Storefront URLs](#storefront-urls). |
+| `mageos_blog/sidebar/*` | Switch and position of each sidebar widget, and the number of recent posts. See [Sidebar](#sidebar). |
 | `mageos_blog/sitemap/{post,category,tag,author,index}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
 | `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`, with the posts of the store view. |
 
@@ -63,6 +63,16 @@ Set an **Unpublish Date** in the post form, and cron changes the post to **Archi
 ## Changing many posts at once
 
 Select posts in the grid and use **Actions** to publish or unpublish them, add them to a category, remove them from one or change their author. Adding a category keeps the others.
+
+## Sidebar
+
+Every blog page has a sidebar with a search box, the recent posts, the categories, a tag cloud and the archive. Switch each one off or move it under **Stores → Configuration → Blog → Blog → Sidebar**. With all of them off there is no sidebar. On small screens it comes below the content.
+
+- **Categories** lists the ones with **Include in Sidebar**, with the number of posts.
+- **Tag cloud** shows the 30 most used tags. Tags without posts are left out.
+- **Archive** links the 12 newest months with posts. `/blog/archive` lists all of them.
+
+To add a block of your own, put it into `mageos_blog.sidebar` in `blog_default.xml` and give it a `sort_order` argument.
 
 ## Featured posts
 
@@ -121,8 +131,9 @@ By default:
 - Author: `/blog/author/{slug}`
 - RSS: `/blog/rss`
 - Search: `/blog/search?q=...`
+- Archive: `/blog/archive`, one month: `/blog/archive?month=2026-12`
 
-The route (`blog`) and the `search`, `category`, `tag` and `author` segments are configurable per store view under **Stores → Configuration → Blog → Blog → Permalinks**, e.g. `/nieuws/categorie/{url-key}` on a Dutch store. Saving a new value in the admin rebuilds the URL rewrites of the affected pages and 301-redirects the old URLs. On a store with its own route, `/blog` and `/blog/search` redirect to the configured paths. The RSS feed stays at `/blog/rss`. `bin/magento config:set` triggers the same rebuild. A value imported with `app:config:import` (from `config.php`) does not: run `bin/magento mageos:blog:url-rewrite:regenerate` after the import. Configured segments are reserved: no post, category, tag or author can take one as its URL key.
+The route (`blog`) and the `search`, `archive`, `category`, `tag` and `author` segments are configurable per store view under **Stores → Configuration → Blog → Blog → Permalinks**, e.g. `/nieuws/categorie/{url-key}` on a Dutch store. Saving a new value in the admin rebuilds the URL rewrites of the affected pages and 301-redirects the old URLs. On a store with its own route, `/blog`, `/blog/search` and `/blog/archive` redirect to the configured paths. The RSS feed stays at `/blog/rss`. `bin/magento config:set` triggers the same rebuild. A value imported with `app:config:import` (from `config.php`) does not: run `bin/magento mageos:blog:url-rewrite:regenerate` after the import. Configured segments are reserved: no post, category, tag or author can take one as its URL key. A post that already has the URL key `archive` keeps its URL: change the key or the archive segment to reach the archive page.
 
 Two page types can never share a segment on a store view. The check covers every store view below the scope you save, including store views that set another segment themselves. A segment is also refused on a store view where pages of another type are still served under it. To swap two segments, save them one at a time through a temporary value: `tag` → `tmp`, then `category` → `tag`, then `tag` → `category`. The redirects left on the old segment give way to the pages that move onto it.
 
@@ -147,7 +158,7 @@ The 2.0 schema uses opaque, type-prefixed `id: ID!` values for posts, categories
 }
 ```
 
-`route(url: "/blog/my-post")` resolves a post, category, tag, author, blog home page or search page. Redirects include the destination and its `redirect_code`. Hidden and unknown URLs return `null`.
+`route(url: "/blog/my-post")` resolves a post, category, tag, author, blog home page, search page or archive page. Redirects include the destination and its `redirect_code`. Hidden and unknown URLs return `null`.
 
 Admin tokens can create, update and delete all four entity types. Each mutation requires the corresponding Blog ACL permission. See the [schema](etc/schema.graphqls) for the complete list of operations and input fields.
 

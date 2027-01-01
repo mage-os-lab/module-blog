@@ -14,6 +14,9 @@ class Category extends AbstractExtensibleModel implements CategoryInterface, Ide
 {
     public const CACHE_TAG = 'mageos_blog_category';
 
+    /** Carried by the sidebar, so a category that is not listed yet can clear it. */
+    public const LIST_CACHE_TAG = 'mageos_blog_category_list';
+
     protected $_eventPrefix = 'mageos_blog_category';
     protected $_eventObject = 'category';
 
@@ -24,7 +27,7 @@ class Category extends AbstractExtensibleModel implements CategoryInterface, Ide
 
     public function getIdentities(): array
     {
-        return [self::CACHE_TAG . '_' . $this->getId()];
+        return [self::CACHE_TAG . '_' . $this->getId(), self::LIST_CACHE_TAG];
     }
 
     public function getCategoryId(): ?int

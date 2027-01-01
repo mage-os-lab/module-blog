@@ -15,7 +15,8 @@ use MageOS\Blog\Model\BlogPostStatus;
 /**
  * Returns published posts assigned to a category / tag / author, scoped to
  * the current store, newest first. A category starts with its featured posts. Used by the category /
- * tag / author storefront detail ViewModels to populate their post listings.
+ * tag / author storefront detail ViewModels to populate their post listings, and by the archive and
+ * the sidebar, so their counts match the pages they link to.
  */
 class PostsByAssignmentProvider
 {
@@ -80,6 +81,59 @@ class PostsByAssignmentProvider
         return $this->fetchPage($this->authorSelect($authorId, $storeId), $limit, $page);
     }
 
+    /**
+     * @return PostInterface[]
+     */
+    public function recent(int $storeId, int $limit): array
+    {
+        return $this->fetchPage($this->publishedSelect($storeId), $limit, 1);
+    }
+
+    /**
+     * @param string $from first moment of the period, in UTC
+     * @param string $until first moment after it, in UTC
+     *
+     * @return PostInterface[]
+     */
+    public function byPeriod(string $from, string $until, int $storeId, int $limit = 50, int $page = 1): array
+    {
+        return $this->fetchPage($this->periodSelect($from, $until, $storeId), $limit, $page);
+    }
+
+    public function countByPeriod(string $from, string $until, int $storeId): int
+    {
+        return $this->count($this->periodSelect($from, $until, $storeId));
+    }
+
+    /**
+     * @return string[] publish dates in UTC, newest first, one per post
+     */
+    public function publishDates(int $storeId): array
+    {
+        $connection = $this->resource->getConnection();
+        $posts = $this->publishedSelect($storeId)->where('p.publish_date IS NOT NULL');
+
+        return $connection->fetchCol(
+            $connection->select()->from(['posts' => $posts], ['publish_date'])->order('publish_date DESC')
+        );
+    }
+
+    /**
+     * @return array<int, int> category id => number of posts, without the empty ones
+     */
+    public function countsByCategory(int $storeId): array
+    {
+        return $this->countsByLink('mageos_blog_post_category', 'category_id', $storeId);
+    }
+
+    /**
+     * @return array<int, int> tag id => number of posts, without the empty ones
+     */
+    public function countsByTag(int $storeId): array
+    {
+        return $this->countsByLink('mageos_blog_post_tag', 'tag_id', $storeId);
+    }
+
     public function countByCategory(int $categoryId, int $storeId): int
     {
         return $this->count($this->pivotSelect('mageos_blog_post_category', 'category_id', $categoryId, $storeId));
@@ -118,6 +172,31 @@ class PostsByAssignmentProvider
                 [],
             )
             ->where('pv.' . $idColumn . ' = ?', $id);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function countsByLink(string $pivotTable, string $idColumn, int $storeId): array
+    {
+        $connection = $this->resource->getConnection();
+        $select = $connection->select()
+            ->from(['posts' => $this->publishedSelect($storeId)], [])
+            ->joinInner(
+                ['pv' => $this->resource->getTableName($pivotTable)],
+                'pv.post_id = posts.post_id',
+                [$idColumn, 'posts' => new Expression('COUNT(*)')],
+            )
+            ->group('pv.' . $idColumn);
+
+        return array_map('intval', $connection->fetchPairs($select));
+    }
+
+    private function periodSelect(string $from, string $until, int $storeId): Select
+    {
+        return $this->publishedSelect($storeId)
+            ->where('p.publish_date >= ?', $from)
+            ->where('p.publish_date < ?', $until);
     }
 
     private function authorSelect(int $authorId, int $storeId): Select

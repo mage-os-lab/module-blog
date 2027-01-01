@@ -88,6 +88,24 @@ class TrailBuilder
     }
 
     /**
+     * @param string $month name of the month, empty on the overview of all months
+     *
+     * @return array<string, Crumb>
+     */
+    public function forArchive(string $month = ''): array
+    {
+        $title = (string) __('Archive');
+        if ($month === '') {
+            return $this->root(true) + ['blog_archive' => $this->crumb($title)];
+        }
+
+        return $this->root(true) + [
+            'blog_archive' => $this->crumb($title, $this->url($this->permalink->getArchivePath())),
+            'blog_archive_month' => $this->crumb($month),
+        ];
+    }
+
+    /**
      * Home, then Blog. Blog links everywhere except on the index itself.
      *
      * @return array<string, Crumb>

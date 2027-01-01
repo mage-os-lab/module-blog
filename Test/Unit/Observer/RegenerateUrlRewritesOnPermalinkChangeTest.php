@@ -81,7 +81,7 @@ final class RegenerateUrlRewritesOnPermalinkChangeTest extends TestCase
     }
 
     #[Test]
-    public function a_new_search_segment_regenerates_only_the_blog_pages(): void
+    public function a_new_search_or_archive_segment_regenerates_only_the_blog_pages(): void
     {
         $regenerator = $this->createMock(UrlRewriteRegenerator::class);
         $regenerator->expects(self::once())
@@ -90,7 +90,7 @@ final class RegenerateUrlRewritesOnPermalinkChangeTest extends TestCase
             ->willReturn(['rewrites' => 4, 'redirects' => 2, 'errors' => []]);
 
         (new RegenerateUrlRewritesOnPermalinkChange($regenerator, $this->createStub(ManagerInterface::class)))
-            ->execute($this->observer(['mageos_blog/permalink/search']));
+            ->execute($this->observer(['mageos_blog/permalink/search', 'mageos_blog/permalink/archive']));
     }
 
     /**

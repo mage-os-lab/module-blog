@@ -32,7 +32,7 @@ final class PermalinkOverridesTest extends TestCase
      */
     public static function fields(): array
     {
-        $fields = ['route', 'search', 'category', 'tag', 'author'];
+        $fields = ['route', 'search', 'archive', 'category', 'tag', 'author'];
 
         return array_combine($fields, array_map(static fn (string $field): array => [$field], $fields));
     }

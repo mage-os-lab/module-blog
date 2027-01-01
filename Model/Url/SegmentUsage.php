@@ -76,12 +76,32 @@ class SegmentUsage
      */
     public function storesHoldingSearchPath(string $segment, array $storeIds): array
     {
+        return $this->storesHoldingPage($segment, $storeIds, UrlRewriteBuilder::ENTITY_TYPE_SEARCH);
+    }
+
+    /**
+     * The same for the blog archive page.
+     *
+     * @param int[] $storeIds
+     * @return int[]
+     */
+    public function storesHoldingArchivePath(string $segment, array $storeIds): array
+    {
+        return $this->storesHoldingPage($segment, $storeIds, UrlRewriteBuilder::ENTITY_TYPE_ARCHIVE);
+    }
+
+    /**
+     * @param int[] $storeIds
+     * @return int[]
+     */
+    private function storesHoldingPage(string $segment, array $storeIds, string $ownType): array
+    {
         $paths = [];
         foreach ($storeIds as $storeId) {
             $paths[$storeId] = $this->permalink->getIndexPath($storeId) . '/' . $segment;
         }
 
-        return $this->storesHolding($paths, UrlRewriteBuilder::ENTITY_TYPE_SEARCH);
+        return $this->storesHolding($paths, $ownType);
     }
 
     /**

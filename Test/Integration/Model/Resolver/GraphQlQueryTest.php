@@ -49,6 +49,7 @@ final class GraphQlQueryTest extends TestCase
             {
                 home: route(url: "/blog") { __typename relative_url type redirect_code }
                 search: route(url: "/blog/search?q=coffee") { __typename relative_url type redirect_code }
+                archive: route(url: "/blog/archive?month=2026-12") { __typename relative_url type redirect_code }
                 legacy: urlResolver(url: "/blog/search?q=coffee") { type relative_url redirectCode }
                 unknown: route(url: "/blog/no-such-page") { __typename }
             }
@@ -65,6 +66,10 @@ final class GraphQlQueryTest extends TestCase
         self::assertSame('BLOG_SEARCH', $data['search']['type']);
         self::assertSame('blog/search?q=coffee', $data['search']['relative_url']);
         self::assertSame(0, $data['search']['redirect_code']);
+        self::assertNotNull($data['archive']);
+        self::assertSame('BlogArchivePage', $data['archive']['__typename']);
+        self::assertSame('BLOG_ARCHIVE', $data['archive']['type']);
+        self::assertSame('blog/archive?month=2026-12', $data['archive']['relative_url']);
         self::assertSame($data['search']['type'], $data['legacy']['type']);
         self::assertSame($data['search']['relative_url'], $data['legacy']['relative_url']);
         self::assertSame(0, $data['legacy']['redirectCode']);

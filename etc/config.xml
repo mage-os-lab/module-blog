@@ -10,6 +10,7 @@
             <permalink>
                 <route>blog</route>
                 <search>search</search>
+                <archive>archive</archive>
                 <category>category</category>
                 <tag>tag</tag>
                 <author>author</author>

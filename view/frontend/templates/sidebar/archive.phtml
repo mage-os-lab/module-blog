@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \MageOS\Blog\Block\Sidebar\Widget $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var \MageOS\Blog\ViewModel\Sidebar\Archive $viewModel */
+$viewModel = $block->getData('view_model');
+$months = $viewModel->getMonths();
+if ($months === []) {
+    return;
+}
+$allMonthsUrl = $viewModel->getAllMonthsUrl();
+?>
+<section class="mageos-blog-sidebar__widget">
+    <h2 class="mageos-blog-sidebar__title"><?= $escaper->escapeHtml(__('Archive')); ?></h2>
+    <ul class="mageos-blog-sidebar__list">
+        <?php foreach ($months as $month): ?>
+            <li class="mageos-blog-sidebar__item">
+                <a href="<?= $escaper->escapeUrl($month['url']); ?>"><?= $escaper->escapeHtml($month['label']); ?></a>
+                <span class="mageos-blog-sidebar__count">(<?= (int) $month['count']; ?>)</span>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php if ($allMonthsUrl !== ''): ?>
+        <a class="mageos-blog-sidebar__more" href="<?= $escaper->escapeUrl($allMonthsUrl); ?>">
+            <?= $escaper->escapeHtml(__('All months')); ?>
+        </a>
+    <?php endif; ?>
+</section>

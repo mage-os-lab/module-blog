@@ -23,6 +23,7 @@ use MageOS\Blog\Model\Breadcrumb\PostCategoryPicker;
 use MageOS\Blog\Model\Breadcrumb\TrailBuilder;
 use MageOS\Blog\Model\Category;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\Post\ArchiveMonths;
 
 /**
  * Feeds the theme's breadcrumbs block with the trail for the current blog page.
@@ -47,6 +48,7 @@ class Breadcrumbs extends AbstractBlock implements IdentityInterface
         private readonly StoreManagerInterface $storeManager,
         private readonly TrailBuilder $trailBuilder,
         private readonly PostCategoryPicker $categoryPicker,
+        private readonly ArchiveMonths $archiveMonths,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -124,6 +126,13 @@ class Breadcrumbs extends AbstractBlock implements IdentityInterface
             $query = $request->getParam('q', '');
 
             return $this->trailBuilder->forSearch(\is_string($query) ? trim($query) : '');
+        }
+        if ($action === 'blog_archive_index') {
+            $month = $this->archiveMonths->parse($request->getParam('month'));
+
+            return $this->trailBuilder->forArchive(
+                $month === null ? '' : $this->archiveMonths->getLabel($month, $storeId)
+            );
         }
         if ($action === 'blog_index_index') {
             return $this->trailBuilder->forIndex();

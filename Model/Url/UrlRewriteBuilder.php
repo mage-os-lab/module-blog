@@ -20,6 +20,7 @@ class UrlRewriteBuilder
     public const ENTITY_TYPE_AUTHOR = 'blog_author';
     public const ENTITY_TYPE_INDEX = 'blog_index';
     public const ENTITY_TYPE_SEARCH = 'blog_search';
+    public const ENTITY_TYPE_ARCHIVE = 'blog_archive';
 
     /**
      * Full routes of the pages the front name also serves bare. A rewrite target must never be a
@@ -27,6 +28,7 @@ class UrlRewriteBuilder
      */
     public const TARGET_PATH_INDEX = 'blog/index/index';
     public const TARGET_PATH_SEARCH = 'blog/search/index';
+    public const TARGET_PATH_ARCHIVE = 'blog/archive/index';
 
     public const ENTITY_TYPES = [
         self::ENTITY_TYPE_POST,
@@ -153,6 +155,22 @@ class UrlRewriteBuilder
             0,
             fn (int $storeId): string => $this->permalink->getSearchPath($storeId),
             self::TARGET_PATH_SEARCH,
+            $this->allStoreIds(),
+        );
+    }
+
+    /**
+     * Rewrites of the blog archive page, one per store view, for the same reason as buildForIndex().
+     *
+     * @return UrlRewrite[]
+     */
+    public function buildForArchive(): array
+    {
+        return $this->buildRows(
+            self::ENTITY_TYPE_ARCHIVE,
+            0,
+            fn (int $storeId): string => $this->permalink->getArchivePath($storeId),
+            self::TARGET_PATH_ARCHIVE,
             $this->allStoreIds(),
         );
     }

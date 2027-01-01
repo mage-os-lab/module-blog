@@ -38,6 +38,12 @@
                     <validate>required-entry validate-identifier</validate>
                     <backend_model>MageOS\Blog\Model\Config\Backend\PermalinkSegment</backend_model>
                 </field>
+                <field id="archive" translate="label comment" type="text" sortOrder="8" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Archive Segment</label>
+                    <comment>Archive page: /&lt;route&gt;/&lt;segment&gt;, e.g. "archief".</comment>
+                    <validate>required-entry validate-identifier</validate>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\PermalinkSegment</backend_model>
+                </field>
                 <field id="category" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Category Segment</label>
                     <comment>Category pages: /&lt;route&gt;/&lt;segment&gt;/&lt;url-key&gt;. For example "categorie" on a Dutch store view.</comment>

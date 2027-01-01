@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \MageOS\Blog\Block\Sidebar\Widget $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var \MageOS\Blog\ViewModel\Sidebar\RecentPosts $viewModel */
+$viewModel = $block->getData('view_model');
+$posts = $viewModel->getPosts();
+if ($posts === []) {
+    return;
+}
+?>
+<section class="mageos-blog-sidebar__widget">
+    <h2 class="mageos-blog-sidebar__title"><?= $escaper->escapeHtml(__('Recent posts')); ?></h2>
+    <ul class="mageos-blog-sidebar__list">
+        <?php foreach ($posts as $post): ?>
+            <?php $date = $viewModel->getFormattedPublishDate($post); ?>
+            <li class="mageos-blog-sidebar__item">
+                <a href="<?= $escaper->escapeUrl($viewModel->getPostUrl($post)); ?>">
+                    <?= $escaper->escapeHtml($post->getTitle()); ?>
+                </a>
+                <?php if ($date !== ''): ?>
+                    <span class="mageos-blog-sidebar__date"><?= $escaper->escapeHtml($date); ?></span>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</section>

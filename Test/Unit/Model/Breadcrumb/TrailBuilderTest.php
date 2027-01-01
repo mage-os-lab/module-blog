@@ -93,6 +93,19 @@ final class TrailBuilderTest extends TestCase
         self::assertArrayNotHasKey('link', $trail['blog_search']);
     }
 
+    #[Test]
+    public function archive_trail_links_the_archive_only_from_a_month(): void
+    {
+        $overview = $this->builder()->forArchive();
+        $month = $this->builder()->forArchive('December 2026');
+
+        self::assertSame(['home', 'blog', 'blog_archive'], array_keys($overview));
+        self::assertArrayNotHasKey('link', $overview['blog_archive']);
+        self::assertSame('https://shop.test/blog/archive', $month['blog_archive']['link']);
+        self::assertSame('December 2026', $month['blog_archive_month']['label']);
+        self::assertArrayNotHasKey('link', $month['blog_archive_month']);
+    }
+
     private function builder(): TrailBuilder
     {
         $urlBuilder = $this->createStub(UrlInterface::class);
