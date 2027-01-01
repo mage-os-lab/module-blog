@@ -305,3 +305,5 @@ Website,Website
 """%1"" must be greater than zero.","""%1"" must be greater than zero."
 "Unknown value ""%1"". Use: %2","Unknown value ""%1"". Use: %2"
 "Unknown ID in ""%1"": %2","Unknown ID in ""%1"": %2"
+"-- No Author --","-- No Author --"
+"%1 (inactive)","%1 (inactive)"

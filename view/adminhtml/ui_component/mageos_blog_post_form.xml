@@ -103,7 +103,8 @@
             <formElements>
                 <select>
                     <settings>
-                        <options class="MageOS\Blog\Ui\Component\Form\Authors\Options"/>
+                        <options class="MageOS\Blog\Ui\Component\Form\Authors\PostOptions"/>
+                        <caption translate="true">-- No Author --</caption>
                     </settings>
                 </select>
             </formElements>
