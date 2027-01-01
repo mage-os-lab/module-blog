@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Test\Integration\Block\Widget;
 
+use Magento\Framework\App\Config\MutableScopeConfigInterface;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\LayoutInterface;
+use Magento\Store\Model\ScopeInterface;
 use Magento\TestFramework\Helper\Bootstrap;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\Data\CategoryInterfaceFactory;
@@ -21,6 +23,7 @@ use MageOS\Blog\Block\Widget\PostList;
 use MageOS\Blog\Block\Widget\RecentPosts;
 use MageOS\Blog\Block\Widget\TagLink;
 use MageOS\Blog\Model\BlogPostStatus;
+use MageOS\Blog\Model\Config;
 use MageOS\Blog\Model\Rss\BlogFeed;
 use MageOS\Blog\Test\Integration\SecondStoreTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -37,6 +40,11 @@ use PHPUnit\Framework\TestCase;
 class StoreViewTest extends TestCase
 {
     use SecondStoreTrait;
+
+    protected function setUp(): void
+    {
+        $this->setEnabled(true);
+    }
 
     public function test_the_feed_leaves_out_posts_of_other_store_views(): void
     {
@@ -128,6 +136,35 @@ class StoreViewTest extends TestCase
             'inactive' => [false, false, false],
             'other store view' => [true, true, false],
         ];
+    }
+
+    public function test_nothing_is_shown_when_the_blog_is_off(): void
+    {
+        [$categoryId, $tagId] = $this->savePosts();
+        $postId = $this->savePost('Single', '2026-12-05 10:00:00', [0], [], [])->getPostId();
+        $data = ['post_id' => $postId, 'category_id' => $categoryId, 'tag_id' => $tagId, 'count' => 5];
+        $widgets = [
+            RecentPosts::class,
+            PostList::class,
+            FeaturedPost::class,
+            PostLink::class,
+            CategoryLink::class,
+            TagLink::class,
+        ];
+
+        foreach ($widgets as $widget) {
+            $this->setEnabled(true);
+            self::assertStringContainsString('<a ', $this->block($widget, $data)->toHtml(), $widget);
+
+            $this->setEnabled(false);
+            self::assertSame('', $this->block($widget, $data)->toHtml(), $widget);
+        }
+    }
+
+    private function setEnabled(bool $enabled): void
+    {
+        Bootstrap::getObjectManager()->get(MutableScopeConfigInterface::class)
+            ->setValue(Config::XML_PATH_ENABLED, $enabled ? '1' : '0', ScopeInterface::SCOPE_STORE);
     }
 
     /**

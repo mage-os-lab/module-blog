@@ -4,7 +4,8 @@
     <body>
         <referenceBlock name="top.links">
             <block class="Magento\Framework\View\Element\Html\Link\Current"
-                   name="mageos_blog_top_link">
+                   name="mageos_blog_top_link"
+                   ifconfig="mageos_blog/general/enabled">
                 <arguments>
                     <argument name="label" xsi:type="string" translate="true">Blog</argument>
                     <argument name="path" xsi:type="string">blog</argument>

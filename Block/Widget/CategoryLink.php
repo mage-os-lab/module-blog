@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Block\Widget;
 
-use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\View\Element\Template;
-use Magento\Widget\Block\BlockInterface;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Block\BlogCacheIdentities;
@@ -15,7 +13,7 @@ use MageOS\Blog\Model\Category;
 use MageOS\Blog\Model\StoreVisibility;
 use MageOS\Blog\Model\Url\Permalink;
 
-class CategoryLink extends Template implements BlockInterface, IdentityInterface
+class CategoryLink extends AbstractWidget
 {
     use BlogCacheIdentities;
 

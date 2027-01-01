@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Block\Widget;
 
-use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\View\Element\Template;
-use Magento\Widget\Block\BlockInterface;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Block\BlogCacheIdentities;
@@ -16,7 +14,7 @@ use MageOS\Blog\Model\Post;
 use MageOS\Blog\Model\StoreVisibility;
 use MageOS\Blog\Model\Url\Permalink;
 
-class PostLink extends Template implements BlockInterface, IdentityInterface
+class PostLink extends AbstractWidget
 {
     use BlogCacheIdentities;
 

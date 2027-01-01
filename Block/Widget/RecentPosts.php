@@ -7,16 +7,14 @@ namespace MageOS\Blog\Block\Widget;
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\Api\SortOrder;
 use Magento\Framework\Api\SortOrderBuilder;
-use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\View\Element\Template;
-use Magento\Widget\Block\BlockInterface;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Block\BlogCacheIdentities;
 use MageOS\Blog\Model\BlogPostStatus;
 use MageOS\Blog\Model\Url\Permalink;
 
-class RecentPosts extends Template implements BlockInterface, IdentityInterface
+class RecentPosts extends AbstractWidget
 {
     use BlogCacheIdentities;
 
