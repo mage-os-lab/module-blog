@@ -53,7 +53,7 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 
 ## Authors
 
-A post can have no author. Inactive authors can't be picked, but a post keeps the one it has.
+A post can have no author. Inactive authors can't be picked, but a post keeps the one it has. The Twitter, LinkedIn and website fields of an author take a full `https://` address; the form, REST and GraphQL refuse anything else. Values saved before this check stay until they are changed.
 
 ## Compatibility
 

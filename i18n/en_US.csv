@@ -307,3 +307,5 @@ Website,Website
 "Unknown ID in ""%1"": %2","Unknown ID in ""%1"": %2"
 "-- No Author --","-- No Author --"
 "%1 (inactive)","%1 (inactive)"
+"""%1"" must be a full address that starts with https://, for example https://example.com/jane.","""%1"" must be a full address that starts with https://, for example https://example.com/jane."
+"Full address, starting with https://","Full address, starting with https://"
