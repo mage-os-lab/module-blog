@@ -16,6 +16,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Api\Data\CategoryInterfaceFactory;
+use MageOS\Blog\Ui\DataProvider\RefusedInput;
 
 class Save extends Action implements HttpPostActionInterface
 {
@@ -24,7 +25,8 @@ class Save extends Action implements HttpPostActionInterface
     public function __construct(
         Context $context,
         private readonly CategoryRepositoryInterface $repository,
-        private readonly CategoryInterfaceFactory $categoryFactory
+        private readonly CategoryInterfaceFactory $categoryFactory,
+        private readonly RefusedInput $refusedInput
     ) {
         parent::__construct($context);
     }
@@ -60,14 +62,14 @@ class Save extends Action implements HttpPostActionInterface
             $this->messageManager->addErrorMessage((string) __('This category no longer exists.'));
         } catch (LocalizedException $e) {
             $this->messageManager->addErrorMessage($e->getMessage());
-            $this->storeSession($data);
+            $this->refusedInput->keep('category', $categoryId, $data);
             return $result->setPath('*/*/edit', ['category_id' => $categoryId]);
         } catch (\Exception $e) {
             $this->messageManager->addExceptionMessage(
                 $e,
                 (string) __('Could not save category: %1', $e->getMessage())
             );
-            $this->storeSession($data);
+            $this->refusedInput->keep('category', $categoryId, $data);
             return $result->setPath('*/*/edit', ['category_id' => $categoryId]);
         }
 
@@ -137,16 +139,5 @@ class Save extends Action implements HttpPostActionInterface
         )));
 
         return \in_array(0, $ids, true) ? [0] : $ids;
-    }
-
-    /**
-     * @param array<string, mixed> $data
-     */
-    private function storeSession(array $data): void
-    {
-        $session = $this->_session;
-        if (method_exists($session, 'setMageosBlogCategoryFormData')) {
-            $session->setMageosBlogCategoryFormData($data);
-        }
     }
 }
