@@ -55,8 +55,8 @@ class PostList extends Template implements BlockInterface, IdentityInterface
         $mode = (string) $this->getData('mode');
 
         $postIds = match ($mode) {
-            'category' => $this->postIdsByCategory((int) $this->getData('category_id'), $count),
-            'tag' => $this->postIdsByTag((int) $this->getData('tag_id'), $count),
+            'category' => $this->postIdsByCategory((int) $this->getData('category_id')),
+            'tag' => $this->postIdsByTag((int) $this->getData('tag_id')),
             default => null,
         };
 
@@ -64,6 +64,7 @@ class PostList extends Template implements BlockInterface, IdentityInterface
             return [];
         }
 
+        $storeId = (int) $this->_storeManager->getStore()->getId();
         $sort = $this->sortOrderBuilder
             ->setField(PostInterface::PUBLISH_DATE)
             ->setDirection(SortOrder::SORT_DESC)
@@ -71,6 +72,7 @@ class PostList extends Template implements BlockInterface, IdentityInterface
 
         $builder = $this->criteriaBuilder
             ->addFilter(PostInterface::STATUS, BlogPostStatus::Published->value)
+            ->addFilter(PostInterface::STORE_IDS, [$storeId, 0], 'in')
             ->addSortOrder($sort)
             ->setPageSize($count)
             ->setCurrentPage(1);
@@ -93,7 +95,7 @@ class PostList extends Template implements BlockInterface, IdentityInterface
     /**
      * @return int[]
      */
-    private function postIdsByCategory(int $categoryId, int $limit): array
+    private function postIdsByCategory(int $categoryId): array
     {
         if ($categoryId <= 0) {
             return [];
@@ -102,15 +104,14 @@ class PostList extends Template implements BlockInterface, IdentityInterface
         $table = $this->resource->getTableName('mageos_blog_post_category');
         $select = $connection->select()
             ->from($table, ['post_id'])
-            ->where('category_id = ?', $categoryId)
-            ->limit($limit);
+            ->where('category_id = ?', $categoryId);
         return array_map('intval', $connection->fetchCol($select));
     }
 
     /**
      * @return int[]
      */
-    private function postIdsByTag(int $tagId, int $limit): array
+    private function postIdsByTag(int $tagId): array
     {
         if ($tagId <= 0) {
             return [];
@@ -119,8 +120,7 @@ class PostList extends Template implements BlockInterface, IdentityInterface
         $table = $this->resource->getTableName('mageos_blog_post_tag');
         $select = $connection->select()
             ->from($table, ['post_id'])
-            ->where('tag_id = ?', $tagId)
-            ->limit($limit);
+            ->where('tag_id = ?', $tagId);
         return array_map('intval', $connection->fetchCol($select));
     }
 }

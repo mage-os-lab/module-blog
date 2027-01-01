@@ -39,6 +39,7 @@ class BlogFeed implements DataProviderInterface
      */
     public function getRssData()
     {
+        $store = $this->storeManager->getStore();
         $limit = max(1, $this->config->getRssLimit() ?: 20);
         $sort = $this->sortOrderBuilder
             ->setField(PostInterface::PUBLISH_DATE)
@@ -47,12 +48,12 @@ class BlogFeed implements DataProviderInterface
 
         $criteria = $this->criteriaBuilder
             ->addFilter(PostInterface::STATUS, BlogPostStatus::Published->value)
+            ->addFilter(PostInterface::STORE_IDS, [(int) $store->getId(), 0], 'in')
             ->addSortOrder($sort)
             ->setPageSize($limit)
             ->setCurrentPage(1)
             ->create();
 
-        $store = $this->storeManager->getStore();
         $entries = [];
         foreach ($this->repository->getList($criteria)->getItems() as $post) {
             $entries[] = [

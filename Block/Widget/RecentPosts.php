@@ -53,6 +53,7 @@ class RecentPosts extends Template implements BlockInterface, IdentityInterface
     public function getPosts(): array
     {
         $count = max(1, (int) $this->getData('count'));
+        $storeId = (int) $this->_storeManager->getStore()->getId();
         $sort = $this->sortOrderBuilder
             ->setField(PostInterface::PUBLISH_DATE)
             ->setDirection(SortOrder::SORT_DESC)
@@ -60,6 +61,7 @@ class RecentPosts extends Template implements BlockInterface, IdentityInterface
 
         $criteria = $this->criteriaBuilder
             ->addFilter(PostInterface::STATUS, BlogPostStatus::Published->value)
+            ->addFilter(PostInterface::STORE_IDS, [$storeId, 0], 'in')
             ->addSortOrder($sort)
             ->setPageSize($count)
             ->setCurrentPage(1)
