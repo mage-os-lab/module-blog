@@ -59,6 +59,10 @@ Set an **Unpublish Date** in the post form, and cron changes the post to **Archi
 
 **Duplicate** in the post form or in the grid opens a copy as a draft, with its own URL key. It keeps the texts, images, categories, tags, related items and store views. Dates, views and translations are not copied.
 
+## Changing many posts at once
+
+Select posts in the grid and use **Actions** to publish or unpublish them, add them to a category, remove them from one or change their author. Adding a category keeps the others.
+
 ## Previewing a post
 
 **Preview** in the post form opens the last saved version on the storefront, whatever its status. With several store views, the arrow next to the button lists them. **Save and Continue Edit** saves without leaving the form, here and in the category, tag and author forms.
