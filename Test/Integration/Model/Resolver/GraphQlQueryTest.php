@@ -10,6 +10,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\GraphQl\Query\Fields;
 use Magento\Framework\GraphQl\Query\QueryProcessor;
 use Magento\Framework\GraphQl\Schema\SchemaGeneratorInterface;
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\GraphQl\Model\Query\ContextFactoryInterface;
 use Magento\Store\Model\ScopeInterface;
@@ -77,6 +78,27 @@ final class GraphQlQueryTest extends TestCase
 
         self::assertNull($data['route']);
         self::assertNull($data['urlResolver']);
+    }
+
+    /**
+     * @magentoDataFixture Magento/Catalog/_files/product_simple.php
+     */
+    public function test_product_and_home_page_urls_still_resolve(): void
+    {
+        $modules = $this->objectManager->get(ModuleManager::class);
+        if (!$modules->isEnabled('Magento_CatalogUrlRewriteGraphQl') || !$modules->isEnabled('Magento_CmsUrlRewriteGraphQl')) {
+            self::markTestSkipped('The catalog and CMS URL resolvers are not installed.');
+        }
+
+        $data = $this->query(<<<'GRAPHQL'
+            {
+                product: route(url: "simple-product.html") { __typename type }
+                home: urlResolver(url: "/") { type }
+            }
+            GRAPHQL);
+
+        self::assertSame(['__typename' => 'SimpleProduct', 'type' => 'PRODUCT'], $data['product']);
+        self::assertSame(['type' => 'CMS_PAGE'], $data['home']);
     }
 
     public function test_include_root_in_a_parent_filter_includes_only_real_roots_and_the_requested_children(): void

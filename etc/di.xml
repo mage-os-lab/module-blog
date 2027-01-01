@@ -223,4 +223,26 @@
         </arguments>
     </type>
     <type name="MageOS\Blog\Model\Config\PermalinkOverrides" shared="false"/>
+    <!-- Global on purpose: an array argument in etc/graphql/di.xml replaces the one from etc/di.xml instead of
+         merging with it, and core registers the catalog and CMS entries of both arrays in etc/di.xml. -->
+    <type name="Magento\UrlRewriteGraphQl\Model\Resolver\UrlRewrite\CustomUrlLocator">
+        <arguments>
+            <argument name="urlLocators" xsi:type="array">
+                <item name="blog_post" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogPost</item>
+                <item name="blog_category" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogCategory</item>
+                <item name="blog_tag" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogTag</item>
+                <item name="blog_author" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogAuthor</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\UrlRewriteGraphQl\Model\DataProvider\EntityDataProviderComposite">
+        <arguments>
+            <argument name="dataProviders" xsi:type="array">
+                <item name="blog_post" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
+                <item name="blog_category" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
+                <item name="blog_tag" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
+                <item name="blog_author" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
+            </argument>
+        </arguments>
+    </type>
 </config>
