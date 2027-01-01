@@ -17,6 +17,7 @@ interface PostInterface extends ExtensibleDataInterface
     public const FEATURED_IMAGE_ALT = 'featured_image_alt';
     public const AUTHOR_ID = 'author_id';
     public const PUBLISH_DATE = 'publish_date';
+    public const UNPUBLISH_DATE = 'unpublish_date';
     public const READING_TIME = 'reading_time';
     public const VIEWS_COUNT = 'views_count';
     public const STATUS = 'status';
@@ -115,6 +116,15 @@ interface PostInterface extends ExtensibleDataInterface
      * @return \MageOS\Blog\Api\Data\PostInterface
      */
     public function setPublishDate(?string $date): self;
+
+    /** @return string|null */
+    public function getUnpublishDate(): ?string;
+
+    /**
+     * @param string|null $date
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
+    public function setUnpublishDate(?string $date): self;
 
     /** @return int|null */
     public function getReadingTime(): ?int;

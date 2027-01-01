@@ -51,6 +51,10 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 | `mageos_blog/sitemap/{post,category,tag,author,index}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
 | `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`, with the posts of the store view. |
 
+## Publishing for a limited time
+
+Set an **Unpublish Date** in the post form, and cron changes the post to **Archived** at that time. It leaves the lists, the sitemap and the feed, and its URL gives a 404. The date has to be after the publish date. Publishing an archived post again clears a past date. REST and GraphQL expose the field as `unpublish_date`, in UTC.
+
 ## Duplicating a post
 
 **Duplicate** in the post form or in the grid opens a copy as a draft, with its own URL key. It keeps the texts, images, categories, tags, related items and store views. Dates, views and translations are not copied.

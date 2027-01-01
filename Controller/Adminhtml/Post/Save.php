@@ -86,7 +86,7 @@ class Save extends Action implements HttpPostActionInterface
             'title', 'content', 'short_content',
             'featured_image_alt', 'meta_title', 'meta_description',
             'meta_keywords', 'meta_robots', 'og_title', 'og_description',
-            'og_type', 'publish_date',
+            'og_type', 'publish_date', 'unpublish_date',
         ];
         foreach ($scalarFields as $field) {
             if (\array_key_exists($field, $data)) {

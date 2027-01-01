@@ -297,6 +297,28 @@ final class GraphQlQueryTest extends TestCase
         self::assertTrue($data['removed']);
     }
 
+    public function test_a_mutation_sets_and_clears_the_unpublish_date(): void
+    {
+        $post = $this->post('post', $this->category('some-category'));
+
+        $result = $this->execute(
+            'mutation Limit($id: ID!) {
+                set: updateBlogPost(id: $id, input: {unpublish_date: "2099-01-31 10:00:00"}) { unpublish_date }
+                kept: updateBlogPost(id: $id, input: {title: "Changed"}) { unpublish_date }
+                cleared: updateBlogPost(id: $id, input: {unpublish_date: null}) { unpublish_date }
+                refused: updateBlogPost(id: $id, input: {unpublish_date: "1999-01-31 10:00:00"}) { unpublish_date }
+            }',
+            ['id' => base64_encode('blogpost/' . $post)],
+            true
+        );
+
+        self::assertSame('2099-01-31 10:00:00', $result['data']['set']['unpublish_date']);
+        self::assertSame('2099-01-31 10:00:00', $result['data']['kept']['unpublish_date']);
+        self::assertSame([['refused']], array_column($result['errors'], 'path'));
+        self::assertSame('graphql-input', $result['errors'][0]['extensions']['category']);
+        self::assertNull($result['data']['cleared']['unpublish_date']);
+    }
+
     public function test_admin_granted_only_post_access_cannot_manage_categories(): void
     {
         $result = $this->execute('mutation {createBlogCategory(input: {title: "Forbidden"}) {id}}', [], true);

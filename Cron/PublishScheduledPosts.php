@@ -9,6 +9,7 @@ use MageOS\Blog\Api\PostManagementInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Model\BlogPostStatus;
 use MageOS\Blog\Model\EnabledStores;
+use MageOS\Blog\Model\Post\UnpublishDate;
 use Psr\Log\LoggerInterface;
 
 class PublishScheduledPosts
@@ -18,7 +19,8 @@ class PublishScheduledPosts
         private readonly PostManagementInterface $management,
         private readonly SearchCriteriaBuilder $criteriaBuilder,
         private readonly EnabledStores $enabledStores,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly UnpublishDate $unpublishDate
     ) {
     }
 
@@ -37,6 +39,9 @@ class PublishScheduledPosts
         $results = $this->repository->getList($criteria);
         foreach ($results->getItems() as $post) {
             try {
+                if ($this->unpublishDate->isReached($post->getUnpublishDate())) {
+                    continue; // Its time online is already over: it is archived instead.
+                }
                 $this->management->publish((int) $post->getPostId());
             } catch (\Throwable $e) {
                 $this->logger->warning('[MageOS_Blog] Scheduled publish failed', [

@@ -21,6 +21,7 @@ class Copier
         PostInterface::URL_KEY,
         PostInterface::STATUS,
         PostInterface::PUBLISH_DATE,
+        PostInterface::UNPUBLISH_DATE,
         'views_count',
         'creation_time',
         'update_time',

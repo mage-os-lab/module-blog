@@ -143,6 +143,17 @@ class Post extends AbstractExtensibleModel implements PostInterface, IdentityInt
         return $this->setData(self::PUBLISH_DATE, $date);
     }
 
+    public function getUnpublishDate(): ?string
+    {
+        $value = $this->getData(self::UNPUBLISH_DATE);
+        return $value === null ? null : (string) $value;
+    }
+
+    public function setUnpublishDate(?string $date): self
+    {
+        return $this->setData(self::UNPUBLISH_DATE, $date);
+    }
+
     public function getReadingTime(): ?int
     {
         $value = $this->getData(self::READING_TIME);

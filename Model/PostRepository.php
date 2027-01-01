@@ -25,6 +25,7 @@ use MageOS\Blog\Model\Post\LinkValidator;
 use MageOS\Blog\Model\Post\ProductPageCache;
 use MageOS\Blog\Model\Post\StoreHandover;
 use MageOS\Blog\Model\Post\TranslationPageCache;
+use MageOS\Blog\Model\Post\UnpublishDate;
 use MageOS\Blog\Model\ResourceModel\Post as PostResource;
 use MageOS\Blog\Model\ResourceModel\Post\CollectionFactory as PostCollectionFactory;
 use MageOS\Blog\Model\Url\RewriteHandover;
@@ -49,6 +50,7 @@ class PostRepository implements PostRepositoryInterface
         private readonly StoreHandover $storeHandover,
         private readonly RewriteHandover $rewriteHandover,
         private readonly DateTime $dateTime,
+        private readonly UnpublishDate $unpublishDate,
     ) {
     }
 
@@ -66,6 +68,11 @@ class PostRepository implements PostRepositoryInterface
             // The lists sort by this date: without it a new post would come last.
             $post->setPublishDate($this->dateTime->gmtDate());
         }
+        $post->setUnpublishDate($this->unpublishDate->resolve(
+            $post->getUnpublishDate(),
+            $post->getPublishDate(),
+            $isNewlyPublished
+        ));
         try {
             $this->resource->save($post);
         } catch (LocalizedException $e) {

@@ -85,6 +85,7 @@ type BlogPost implements RoutableInterface @doc(description: "A blog post.") {
     featured_image_alt: String @doc(description: "Alt text for the featured image.")
     author: BlogAuthor @resolver(class: "\\MageOS\\Blog\\Model\\Resolver\\Post\\AuthorResolver") @doc(description: "The author of this post, if any.")
     publish_date: String @doc(description: "ISO 8601 date/time the post was published or is scheduled to publish.")
+    unpublish_date: String @doc(description: "Date/time in UTC when the post leaves the storefront, if any.")
     reading_time: Int @doc(description: "Estimated reading time in minutes.")
     status: BlogPostStatusEnum! @doc(description: "The post lifecycle status.")
     meta_title: String
@@ -147,6 +148,7 @@ input BlogPostCreateInput @doc(description: "Input for createBlogPost mutation."
     featured_image_alt: String
     author: ID
     publish_date: String
+    unpublish_date: String @doc(description: "Date/time in UTC when the post is archived. Must be after the publish date.")
     status: BlogPostStatusEnum = DRAFT
     meta_title: String
     meta_description: String
@@ -170,6 +172,7 @@ input BlogPostUpdateInput @doc(description: "Input for updateBlogPost mutation. 
     featured_image_alt: String
     author: ID
     publish_date: String
+    unpublish_date: String @doc(description: "Date/time in UTC when the post is archived. Must be after the publish date.")
     status: BlogPostStatusEnum
     meta_title: String
     meta_description: String

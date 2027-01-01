@@ -97,6 +97,25 @@
                 </date>
             </formElements>
         </field>
+        <field name="unpublish_date" formElement="date" sortOrder="42">
+            <settings>
+                <dataType>date</dataType>
+                <label translate="true">Unpublish Date</label>
+                <notice translate="true">The post is archived at this time. Leave empty to keep it online.</notice>
+                <dataScope>unpublish_date</dataScope>
+            </settings>
+            <formElements>
+                <date>
+                    <settings>
+                        <options>
+                            <option name="showsTime" xsi:type="boolean">true</option>
+                            <option name="timeFormat" xsi:type="string">HH:mm</option>
+                            <option name="dateFormat" xsi:type="string">y-MM-dd</option>
+                        </options>
+                    </settings>
+                </date>
+            </formElements>
+        </field>
         <field name="author_id" formElement="select" sortOrder="50">
             <settings>
                 <dataType>text</dataType>
