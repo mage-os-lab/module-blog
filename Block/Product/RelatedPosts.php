@@ -6,7 +6,7 @@ namespace MageOS\Blog\Block\Product;
 
 use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\View\Element\Template;
-use MageOS\Blog\Model\Post;
+use MageOS\Blog\Block\BlogCacheIdentities;
 use MageOS\Blog\Model\Post\ProductPageCache;
 use MageOS\Blog\ViewModel\Product\RelatedPosts as RelatedPostsViewModel;
 
@@ -21,6 +21,8 @@ use MageOS\Blog\ViewModel\Product\RelatedPosts as RelatedPostsViewModel;
  */
 class RelatedPosts extends Template implements IdentityInterface
 {
+    use BlogCacheIdentities;
+
     /**
      * Drive the tab label from configuration.
      *
@@ -61,10 +63,7 @@ class RelatedPosts extends Template implements IdentityInterface
 
         return [
             ProductPageCache::CACHE_TAG . '_' . $productId,
-            ...array_map(
-                static fn (int $postId): string => Post::CACHE_TAG . '_' . $postId,
-                $viewModel->getPostIds()
-            ),
+            ...$this->postIdentities($viewModel->getPosts()),
         ];
     }
 

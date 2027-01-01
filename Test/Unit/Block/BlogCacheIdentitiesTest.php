@@ -30,6 +30,16 @@ final class BlogCacheIdentitiesTest extends TestCase
     }
 
     #[Test]
+    public function posts_carry_the_tag_of_their_author_once(): void
+    {
+        // The author's name is shown with the post, so renaming the author has to clear the page.
+        self::assertSame(
+            ['mageos_blog_post_3', 'mageos_blog_author_2', 'mageos_blog_post_9'],
+            $this->subject()->posts([$this->post(3, 2), $this->post(9, 2)])
+        );
+    }
+
+    #[Test]
     public function skips_posts_without_an_id(): void
     {
         // An unsaved or partially hydrated entity would otherwise produce
@@ -77,10 +87,11 @@ final class BlogCacheIdentitiesTest extends TestCase
         self::assertSame([], $subject->entity(Post::CACHE_TAG, 0));
     }
 
-    private function post(?int $id): PostInterface
+    private function post(?int $id, ?int $authorId = null): PostInterface
     {
         $post = $this->createStub(PostInterface::class);
         $post->method('getPostId')->willReturn($id);
+        $post->method('getAuthorId')->willReturn($authorId);
 
         return $post;
     }
