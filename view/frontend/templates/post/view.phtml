@@ -14,7 +14,7 @@ if ($post === null) {
     return;
 }
 $heroUrl = $viewModel->getFeaturedImageUrl($post);
-$heroAlt = (string) ($post->getFeaturedImageAlt() ?: $post->getTitle());
+$heroAlt = trim((string) $post->getFeaturedImageAlt()) ?: (string) $post->getTitle();
 $publishDate = $viewModel->getFormattedPublishDate($post);
 $readingTime = $post->getReadingTime();
 $authorName = $viewModel->getAuthorName($post);

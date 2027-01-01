@@ -11,7 +11,7 @@ use Magento\Framework\Data\OptionSourceInterface;
  */
 class OgType implements OptionSourceInterface
 {
-    private const TYPES = [
+    public const TYPES = [
         'article',
         'website',
         'book',

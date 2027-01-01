@@ -66,7 +66,7 @@ class View implements HttpGetActionInterface
 
         /** @var Page $page */
         $page = $this->resultFactory->create(ResultFactory::TYPE_PAGE);
-        $page->getConfig()->getTitle()->set((string) ($tag->getMetaTitle() ?: $tag->getTitle()));
+        $this->pageHead->setTitle($page->getConfig(), $tag->getMetaTitle(), (string) $tag->getTitle());
         $this->pageHead->setMeta($page->getConfig(), $tag->getMetaDescription());
         $this->pageHead->setCanonical(
             $page->getConfig(),

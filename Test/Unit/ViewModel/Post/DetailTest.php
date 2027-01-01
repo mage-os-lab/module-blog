@@ -18,6 +18,7 @@ use MageOS\Blog\Model\Config;
 use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
 use MageOS\Blog\Test\Unit\ViewModel\TimezoneFixture;
 use MageOS\Blog\ViewModel\Post\Detail;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -100,6 +101,46 @@ final class DetailTest extends TestCase
         $detail = $this->makeViewModel();
 
         self::assertSame('article', $detail->getOgTags()['og:type']);
+    }
+
+    #[Test]
+    #[DataProvider('ogTypeCases')]
+    public function an_unknown_og_type_is_not_set(?string $post, string $default, string $expected): void
+    {
+        $this->config->method('getOgDefaultType')->willReturn($default);
+        $this->registerPost($this->makePost(['og_type' => $post]));
+
+        self::assertSame($expected, $this->makeViewModel()->getOgTags()['og:type']);
+    }
+
+    /**
+     * @return array<string, array{?string, string, string}>
+     */
+    public static function ogTypeCases(): array
+    {
+        return [
+            'the post wins' => ['book', 'website', 'book'],
+            'unknown on the post' => ['blog post', 'website', 'website'],
+            'blank on the post' => [' ', 'website', 'website'],
+            'unknown in both places' => ['blog post', 'nonsense', 'article'],
+        ];
+    }
+
+    #[Test]
+    public function blank_texts_fall_back_to_the_next_one(): void
+    {
+        $post = $this->makePost([
+            'title' => 'Title', 'og_title' => '  ', 'meta_title' => '', 'og_image' => ' ',
+            'meta_description' => '   ', 'short_content' => '<p>Excerpt</p>', 'featured_image_alt' => ' ',
+        ]);
+        $this->registerPost($post);
+        $viewModel = $this->makeViewModel();
+        $tags = $viewModel->getOgTags();
+
+        self::assertSame('Title', $tags['og:title']);
+        self::assertSame('Excerpt', $tags['og:description']);
+        self::assertArrayNotHasKey('og:image', $tags);
+        self::assertSame('Title', $viewModel->getFeaturedImageAlt());
     }
 
     #[Test]
@@ -229,6 +270,7 @@ final class DetailTest extends TestCase
         $post->method('getFeaturedImage')->willReturn($attrs['featured_image'] ?? null);
         $post->method('getShortContent')->willReturn($attrs['short_content'] ?? null);
         $post->method('getPublishDate')->willReturn($attrs['publish_date'] ?? null);
+        $post->method('getFeaturedImageAlt')->willReturn($attrs['featured_image_alt'] ?? null);
 
         return $post;
     }

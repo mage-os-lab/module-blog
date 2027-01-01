@@ -65,7 +65,7 @@ class View implements HttpGetActionInterface
 
         /** @var Page $page */
         $page = $this->resultFactory->create(ResultFactory::TYPE_PAGE);
-        $page->getConfig()->getTitle()->set((string) ($post->getMetaTitle() ?: $post->getTitle()));
+        $this->pageHead->setTitle($page->getConfig(), $post->getMetaTitle(), (string) $post->getTitle());
         // The canonical link comes from post/head-meta.phtml.
         $this->pageHead->setMeta($page->getConfig(), $post->getMetaDescription(), $post->getMetaKeywords());
         $this->pageHead->setRobots($page->getConfig(), $post->getMetaRobots());

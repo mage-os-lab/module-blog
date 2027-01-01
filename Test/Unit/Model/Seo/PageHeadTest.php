@@ -7,6 +7,7 @@ namespace MageOS\Blog\Test\Unit\Model\Seo;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Page\Config as PageConfig;
+use Magento\Framework\View\Page\Title;
 use MageOS\Blog\Model\Config;
 use MageOS\Blog\Model\Seo\PageHead;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -41,6 +42,38 @@ final class PageHeadTest extends TestCase
             'default applies without a post value' => [null, 'NOINDEX,FOLLOW', 'NOINDEX,FOLLOW'],
             'an open post ignores a closed default' => ['INDEX,FOLLOW', 'NOINDEX,FOLLOW', null],
             'INDEX,FOLLOW never opens a closed store' => [null, 'INDEX,FOLLOW', null],
+            'INDEX,FOLLOW in another spelling neither' => ['index, follow', 'NOINDEX,FOLLOW', null],
+            'a blank post value is not set' => ['  ', 'NOINDEX,FOLLOW', 'NOINDEX,FOLLOW'],
+            'an unknown post value is not set' => ['yes please', 'NOINDEX,FOLLOW', 'NOINDEX,FOLLOW'],
+            'an unknown default is not set' => [null, 'hidden', null],
+            'a known rule next to an unknown one stays' => ['noindex, secret', 'INDEX,FOLLOW', 'NOINDEX'],
+            'rules with a value stay' => ['noarchive,max-snippet:20', 'NOINDEX,FOLLOW', 'NOARCHIVE,MAX-SNIPPET:20'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('titleCases')]
+    public function a_blank_meta_title_is_not_set(?string $metaTitle, string $expected): void
+    {
+        $title = $this->createMock(Title::class);
+        $title->expects(self::once())->method('set')->with($expected);
+        $pageConfig = $this->createStub(PageConfig::class);
+        $pageConfig->method('getTitle')->willReturn($title);
+
+        $this->pageHead()->setTitle($pageConfig, $metaTitle, 'Title');
+    }
+
+    /**
+     * @return array<string, array{?string, string}>
+     */
+    public static function titleCases(): array
+    {
+        return [
+            'filled in' => ['For search engines', 'For search engines'],
+            'zero' => ['0', '0'],
+            'not set' => [null, 'Title'],
+            'empty' => ['', 'Title'],
+            'only spaces' => ['   ', 'Title'],
         ];
     }
 
