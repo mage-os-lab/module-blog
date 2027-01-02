@@ -6,11 +6,13 @@ namespace MageOS\Blog\Test\Integration\Model;
 
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Exception\InputException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\TestFramework\Helper\Bootstrap;
 use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\Data\AuthorInterface;
 use MageOS\Blog\Api\Data\AuthorInterfaceFactory;
+use MageOS\Blog\Api\Management\AuthorManagementInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -27,8 +29,8 @@ final class AuthorRepositoryTest extends TestCase
             ->setBio('Writer and editor')
             ->setAvatar('mageos_blog/avatar/jane.jpg')
             ->setEmail('jane@example.com')
-            ->setTwitter('@janedoe')
-            ->setLinkedin('jane-doe')
+            ->setTwitter('https://x.com/janedoe')
+            ->setLinkedin('https://www.linkedin.com/in/jane-doe')
             ->setWebsite('https://janedoe.example.com')
             ->setIsActive(true);
 
@@ -41,8 +43,8 @@ final class AuthorRepositoryTest extends TestCase
         self::assertSame('Writer and editor', $loaded->getBio());
         self::assertSame('mageos_blog/avatar/jane.jpg', $loaded->getAvatar());
         self::assertSame('jane@example.com', $loaded->getEmail());
-        self::assertSame('@janedoe', $loaded->getTwitter());
-        self::assertSame('jane-doe', $loaded->getLinkedin());
+        self::assertSame('https://x.com/janedoe', $loaded->getTwitter());
+        self::assertSame('https://www.linkedin.com/in/jane-doe', $loaded->getLinkedin());
         self::assertSame('https://janedoe.example.com', $loaded->getWebsite());
         self::assertTrue($loaded->getIsActive());
     }
@@ -95,6 +97,38 @@ final class AuthorRepositoryTest extends TestCase
 
         $results = $this->repository()->getList($criteria);
         self::assertGreaterThanOrEqual(3, $results->getTotalCount());
+    }
+
+    /**
+     * REST and GraphQL save through this service.
+     */
+    public function test_the_services_refuse_a_link_that_is_not_a_full_address(): void
+    {
+        $management = Bootstrap::getObjectManager()->get(AuthorManagementInterface::class);
+        $author = $management->create($this->authorFactory()->create()->setName('Jane')->setSlug('jane'));
+        $change = $this->authorFactory()->create()->setTwitter('@jane');
+
+        $this->expectException(InputException::class);
+        $this->expectExceptionMessage('"Twitter" must be a full address');
+        $management->update((int) $author->getAuthorId(), $change);
+    }
+
+    public function test_a_link_saved_before_the_check_stays_until_it_is_changed(): void
+    {
+        $author = $this->repository()->save($this->authorFactory()->create()->setName('Jane')->setSlug('jane'));
+        $authorId = (int) $author->getAuthorId();
+        $this->resource()->getConnection()->update(
+            $this->resource()->getTableName('mageos_blog_author'),
+            ['twitter' => '@jane'],
+            ['author_id = ?' => $authorId]
+        );
+
+        $author = $this->repository()->save($this->repository()->getById($authorId)->setName('Jane Doe'));
+
+        self::assertSame('Jane Doe', $author->getName());
+        self::assertSame('@jane', $author->getTwitter());
+        $this->expectException(InputException::class);
+        $this->repository()->save($author->setTwitter('@janedoe'));
     }
 
     public function test_get_by_id_throws_on_missing(): void

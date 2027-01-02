@@ -15,6 +15,8 @@ use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\Data\AuthorInterface;
 use MageOS\Blog\Controller\Author\View;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\Seo\PageHead;
+use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -96,7 +98,9 @@ final class ViewTest extends TestCase
             $this->request,
             $this->config,
             $this->repository,
-            $this->registry
+            $this->registry,
+            $this->createStub(PageHead::class),
+            PermalinkFixture::create()
         );
     }
 }

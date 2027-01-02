@@ -17,6 +17,7 @@ use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\Data\AuthorInterface;
 use MageOS\Blog\Api\Data\AuthorInterfaceFactory;
 use MageOS\Blog\Model\ImageUploader;
+use MageOS\Blog\Ui\DataProvider\RefusedInput;
 
 class Save extends Action implements HttpPostActionInterface
 {
@@ -26,7 +27,8 @@ class Save extends Action implements HttpPostActionInterface
         Context $context,
         private readonly AuthorRepositoryInterface $repository,
         private readonly AuthorInterfaceFactory $authorFactory,
-        private readonly ImageUploader $imageUploader
+        private readonly ImageUploader $imageUploader,
+        private readonly RefusedInput $refusedInput
     ) {
         parent::__construct($context);
     }
@@ -42,6 +44,7 @@ class Save extends Action implements HttpPostActionInterface
             return $result->setPath('*/*/');
         }
 
+        $author = null;
         $authorId = isset($data['author_id']) ? (int) $data['author_id'] : 0;
 
         try {
@@ -62,11 +65,11 @@ class Save extends Action implements HttpPostActionInterface
             $this->messageManager->addErrorMessage((string) __('This author no longer exists.'));
         } catch (LocalizedException $e) {
             $this->messageManager->addErrorMessage($e->getMessage());
-            $this->storeSession($data);
+            $this->refusedInput->keep('author', $authorId, $this->withStoredImages($data, $author));
             return $result->setPath('*/*/edit', ['author_id' => $authorId]);
         } catch (\Exception $e) {
             $this->messageManager->addExceptionMessage($e, (string) __('Could not save author: %1', $e->getMessage()));
-            $this->storeSession($data);
+            $this->refusedInput->keep('author', $authorId, $this->withStoredImages($data, $author));
             return $result->setPath('*/*/edit', ['author_id' => $authorId]);
         }
 
@@ -127,13 +130,19 @@ class Save extends Action implements HttpPostActionInterface
     }
 
     /**
+     * An uploaded image is already moved to its final folder, so the form must not send it as a new upload again.
+     *
      * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
      */
-    private function storeSession(array $data): void
+    private function withStoredImages(array $data, ?AuthorInterface $author): array
     {
-        $session = $this->_session;
-        if (method_exists($session, 'setMageosBlogAuthorFormData')) {
-            $session->setMageosBlogAuthorFormData($data);
+        if ($author === null) {
+            return $data;
         }
+        $data['avatar'] = $author->getAvatar();
+
+        return $data;
     }
 }

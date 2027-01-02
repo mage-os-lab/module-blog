@@ -55,7 +55,11 @@ class IncrementViews implements HttpPostActionInterface, CsrfAwareActionInterfac
         $connection = $this->resource->getConnection();
         $connection->update(
             $this->resource->getTableName('mageos_blog_post'),
-            ['views_count' => new Expression('views_count + 1')],
+            [
+                'views_count' => new Expression('views_count + 1'),
+                // The column updates itself; a visit is not an edit of the post.
+                'update_time' => new Expression('update_time'),
+            ],
             ['post_id = ?' => $postId]
         );
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MageOS\Blog\Model\Config;
 
 use Magento\Framework\App\ResourceConnection;
-use MageOS\Blog\Model\Config;
 
 /**
  * Which website and store view scopes set a permalink segment themselves instead of inheriting it.
@@ -15,12 +14,6 @@ use MageOS\Blog\Model\Config;
  */
 class PermalinkOverrides
 {
-    private const PATHS = [
-        Config::XML_PATH_PERMALINK_CATEGORY,
-        Config::XML_PATH_PERMALINK_TAG,
-        Config::XML_PATH_PERMALINK_AUTHOR,
-    ];
-
     /**
      * @var array<string, true>|null "scope|scope_id|path" of every stored permalink value
      */
@@ -40,7 +33,7 @@ class PermalinkOverrides
             $connection = $this->resource->getConnection();
             $select = $connection->select()
                 ->from($this->resource->getTableName('core_config_data'), ['scope', 'scope_id', 'path'])
-                ->where('path IN (?)', self::PATHS);
+                ->where('path LIKE ?', 'mageos\\_blog/permalink/%');
             foreach ($connection->fetchAll($select) as $row) {
                 $this->stored[$row['scope'] . '|' . (int) $row['scope_id'] . '|' . $row['path']] = true;
             }

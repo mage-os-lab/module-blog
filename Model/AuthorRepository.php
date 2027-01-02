@@ -14,6 +14,7 @@ use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\Data\AuthorInterface;
 use MageOS\Blog\Api\Data\AuthorSearchResultsInterface;
 use MageOS\Blog\Api\Data\AuthorSearchResultsInterfaceFactory;
+use MageOS\Blog\Model\Author\ProfileLinkValidator;
 use MageOS\Blog\Model\ResourceModel\Author as AuthorResource;
 use MageOS\Blog\Model\ResourceModel\Author\CollectionFactory as AuthorCollectionFactory;
 
@@ -25,6 +26,7 @@ class AuthorRepository implements AuthorRepositoryInterface
         private readonly AuthorCollectionFactory $collectionFactory,
         private readonly AuthorSearchResultsInterfaceFactory $searchResultsFactory,
         private readonly CollectionProcessorInterface $collectionProcessor,
+        private readonly ProfileLinkValidator $profileLinkValidator,
     ) {
     }
 
@@ -33,6 +35,7 @@ class AuthorRepository implements AuthorRepositoryInterface
         if (!$author instanceof Author) {
             throw new CouldNotSaveException(__('Unsupported author entity: %1', $author::class));
         }
+        $this->profileLinkValidator->validate($author);
 
         try {
             $this->resource->save($author);

@@ -17,6 +17,7 @@ use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\Data\PostInterfaceFactory;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Model\ImageUploader;
+use MageOS\Blog\Ui\DataProvider\RefusedInput;
 
 class Save extends Action implements HttpPostActionInterface
 {
@@ -26,7 +27,8 @@ class Save extends Action implements HttpPostActionInterface
         Context $context,
         private readonly PostRepositoryInterface $repository,
         private readonly PostInterfaceFactory $postFactory,
-        private readonly ImageUploader $imageUploader
+        private readonly ImageUploader $imageUploader,
+        private readonly RefusedInput $refusedInput
     ) {
         parent::__construct($context);
     }
@@ -42,6 +44,7 @@ class Save extends Action implements HttpPostActionInterface
             return $result->setPath('*/*/');
         }
 
+        $post = null;
         $postId = isset($data['post_id']) ? (int) $data['post_id'] : 0;
 
         try {
@@ -62,11 +65,11 @@ class Save extends Action implements HttpPostActionInterface
             $this->messageManager->addErrorMessage((string) __('This post no longer exists.'));
         } catch (LocalizedException $e) {
             $this->messageManager->addErrorMessage($e->getMessage());
-            $this->storeSession($data);
+            $this->refusedInput->keep('post', $postId, $this->withStoredImages($data, $post));
             return $result->setPath('*/*/edit', ['post_id' => $postId]);
         } catch (\Exception $e) {
             $this->messageManager->addExceptionMessage($e, (string) __('Could not save post: %1', $e->getMessage()));
-            $this->storeSession($data);
+            $this->refusedInput->keep('post', $postId, $this->withStoredImages($data, $post));
             return $result->setPath('*/*/edit', ['post_id' => $postId]);
         }
 
@@ -104,8 +107,8 @@ class Save extends Action implements HttpPostActionInterface
         if (isset($data['status'])) {
             $post->setStatus((int) $data['status']);
         }
-        if (isset($data['author_id']) && $data['author_id'] !== '') {
-            $post->setAuthorId((int) $data['author_id']);
+        if (\array_key_exists('author_id', $data)) {
+            $post->setAuthorId((int) $data['author_id'] ?: null);
         }
 
         $post->setStoreIds($this->parseStoreIds($data['store_ids'] ?? []));
@@ -180,13 +183,20 @@ class Save extends Action implements HttpPostActionInterface
     }
 
     /**
+     * An uploaded image is already moved to its final folder, so the form must not send it as a new upload again.
+     *
      * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
      */
-    private function storeSession(array $data): void
+    private function withStoredImages(array $data, ?PostInterface $post): array
     {
-        $session = $this->_session;
-        if (method_exists($session, 'setMageosBlogPostFormData')) {
-            $session->setMageosBlogPostFormData($data);
+        if ($post === null) {
+            return $data;
         }
+        $data['featured_image'] = $post->getFeaturedImage();
+        $data['og_image'] = $post->getOgImage();
+
+        return $data;
     }
 }

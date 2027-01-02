@@ -8,14 +8,14 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Sql\Expression;
 use MageOS\Blog\Api\PostManagementInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
+use MageOS\Blog\Model\Post\ReadingTime;
 
 class PostManagement implements PostManagementInterface
 {
-    private const WORDS_PER_MINUTE = 200;
-
     public function __construct(
         private readonly PostRepositoryInterface $repository,
-        private readonly ResourceConnection $resource
+        private readonly ResourceConnection $resource,
+        private readonly ReadingTime $readingTime
     ) {
     }
 
@@ -31,22 +31,17 @@ class PostManagement implements PostManagementInterface
         $connection = $this->resource->getConnection();
         $connection->update(
             $this->resource->getTableName('mageos_blog_post'),
-            ['views_count' => new Expression('views_count + 1')],
+            [
+                'views_count' => new Expression('views_count + 1'),
+                // The column updates itself; a visit is not an edit of the post.
+                'update_time' => new Expression('update_time'),
+            ],
             ['post_id = ?' => $postId]
         );
     }
 
     public function computeReadingTime(string $content): int
     {
-        $plainText = trim(strip_tags($content));
-        if ($plainText === '') {
-            return 0;
-        }
-        $wordCount = str_word_count($plainText);
-        if ($wordCount === 0) {
-            return 0;
-        }
-
-        return max(1, (int) ceil($wordCount / self::WORDS_PER_MINUTE));
+        return $this->readingTime->minutes($content);
     }
 }

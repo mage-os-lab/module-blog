@@ -10,6 +10,7 @@ use Magento\Framework\UrlInterface;
 use Magento\Ui\DataProvider\AbstractDataProvider;
 use MageOS\Blog\Model\ImageUploader;
 use MageOS\Blog\Model\ResourceModel\Author\CollectionFactory;
+use MageOS\Blog\Ui\DataProvider\RefusedInput;
 
 class DataProvider extends AbstractDataProvider
 {
@@ -31,6 +32,7 @@ class DataProvider extends AbstractDataProvider
         private readonly ImageUploader $imageUploader,
         private readonly UrlInterface $urlBuilder,
         private readonly IoFile $ioFile,
+        private readonly RefusedInput $refusedInput,
         array $meta = [],
         array $data = []
     ) {
@@ -48,6 +50,10 @@ class DataProvider extends AbstractDataProvider
         }
 
         $authorId = (int) $this->request->getParam('author_id');
+        $typed = $this->refusedInput->take('author', $authorId);
+        if ($typed !== null) {
+            return $this->loadedData = [$authorId => $this->decorateAvatar($typed)];
+        }
         if ($authorId <= 0) {
             return $this->loadedData;
         }

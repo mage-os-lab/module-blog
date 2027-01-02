@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MageOS\Blog\ViewModel\Post;
 
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\UrlInterface;
 use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\Data\AuthorInterface;
@@ -37,6 +38,8 @@ trait PostPresenterTrait
 
     abstract private function permalink(): Permalink;
 
+    abstract private function localeDate(): TimezoneInterface;
+
     public function getPostUrl(PostInterface $post): string
     {
         return $this->urlBuilder()->getUrl(
@@ -63,7 +66,12 @@ trait PostPresenterTrait
         }
 
         try {
-            return (new \DateTimeImmutable($date))->format('F j, Y');
+            // Stored in UTC; shown in the store's language and time zone.
+            return $this->localeDate()->formatDateTime(
+                new \DateTime($date, new \DateTimeZone('UTC')),
+                \IntlDateFormatter::LONG,
+                \IntlDateFormatter::NONE
+            );
         } catch (\Throwable) {
             return '';
         }
@@ -85,7 +93,8 @@ trait PostPresenterTrait
             return null;
         }
         $author = $this->loadAuthor($post);
-        if ($author === null) {
+        if ($author === null || !$author->getIsActive()) {
+            // An inactive author has no page; the name is still shown.
             return null;
         }
         $slug = (string) $author->getSlug();

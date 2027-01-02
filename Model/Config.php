@@ -57,6 +57,8 @@ class Config
     public const XML_PATH_RELATED_POSTS_LIMIT = 'mageos_blog/related_posts/limit';
     public const XML_PATH_RELATED_POSTS_TITLE = 'mageos_blog/related_posts/title';
 
+    private const SITEMAP_FREQUENCIES = ['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never'];
+
     public function __construct(private readonly ScopeConfigInterface $scopeConfig)
     {
     }
@@ -167,18 +169,28 @@ class Config
         return $this->scopeConfig->isSetFlag($path, ScopeInterface::SCOPE_STORE, $storeId);
     }
 
+    /**
+     * @return string empty when it is not set, or not a frequency of the sitemap protocol
+     */
     public function getSitemapEntityFrequency(string $entity, ?int $storeId = null): string
     {
-        $path = 'mageos_blog/sitemap/' . $entity . '/frequency';
+        $frequency = $this->getText('mageos_blog/sitemap/' . $entity . '/frequency', $storeId);
 
-        return (string) $this->scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE, $storeId);
+        return \in_array($frequency, self::SITEMAP_FREQUENCIES, true) ? $frequency : '';
     }
 
+    /**
+     * @return string empty when it is not set, or not between 0 and 1; "0.0" for the priority 0,
+     *                so a fallback with "?:" keeps it
+     */
     public function getSitemapEntityPriority(string $entity, ?int $storeId = null): string
     {
-        $path = 'mageos_blog/sitemap/' . $entity . '/priority';
+        $priority = $this->getText('mageos_blog/sitemap/' . $entity . '/priority', $storeId);
+        if (!is_numeric($priority) || (float) $priority < 0 || (float) $priority > 1) {
+            return '';
+        }
 
-        return (string) $this->scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE, $storeId);
+        return (float) $priority === 0.0 ? '0.0' : $priority;
     }
 
     /**
@@ -195,7 +207,7 @@ class Config
             return [];
         }
 
-        return array_values(array_filter(array_map('trim', explode(',', $raw))));
+        return array_values(array_unique(array_filter(array_map('trim', explode(',', $raw)))));
     }
 
     public function isRssEnabled(?int $storeId = null): bool
@@ -241,5 +253,10 @@ class Config
             ScopeInterface::SCOPE_STORE,
             $storeId
         );
+    }
+
+    private function getText(string $path, ?int $storeId): string
+    {
+        return trim((string) $this->scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE, $storeId));
     }
 }

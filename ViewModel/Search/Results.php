@@ -8,6 +8,7 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Sql\Expression;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -38,7 +39,8 @@ class Results implements ArgumentInterface, PostPresenterInterface
         private readonly Config $config,
         private readonly UrlInterface $urlBuilder,
         private readonly AuthorRepositoryInterface $authorRepository,
-        private readonly Permalink $permalink
+        private readonly Permalink $permalink,
+        private readonly TimezoneInterface $localeDate,
     ) {
     }
 
@@ -175,5 +177,10 @@ class Results implements ArgumentInterface, PostPresenterInterface
     private function permalink(): Permalink
     {
         return $this->permalink;
+    }
+
+    private function localeDate(): TimezoneInterface
+    {
+        return $this->localeDate;
     }
 }

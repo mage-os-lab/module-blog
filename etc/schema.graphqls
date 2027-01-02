@@ -364,9 +364,9 @@ input BlogAuthorCreateInput {
     bio: String
     avatar: String
     email: String
-    twitter: String
-    linkedin: String
-    website: String
+    twitter: String @doc(description: "A full address that starts with https://.")
+    linkedin: String @doc(description: "A full address that starts with https://.")
+    website: String @doc(description: "A full address that starts with https://.")
     is_active: Boolean
 }
 
@@ -376,9 +376,9 @@ input BlogAuthorUpdateInput {
     bio: String
     avatar: String
     email: String
-    twitter: String
-    linkedin: String
-    website: String
+    twitter: String @doc(description: "A full address that starts with https://.")
+    linkedin: String @doc(description: "A full address that starts with https://.")
+    website: String @doc(description: "A full address that starts with https://.")
     is_active: Boolean
 }
 
