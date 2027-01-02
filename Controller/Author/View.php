@@ -14,6 +14,8 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Result\Page;
 use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\Seo\PageHead;
+use MageOS\Blog\Model\Url\Permalink;
 
 class View implements HttpGetActionInterface
 {
@@ -24,7 +26,9 @@ class View implements HttpGetActionInterface
         private readonly RequestInterface $request,
         private readonly Config $config,
         private readonly AuthorRepositoryInterface $repository,
-        private readonly Registry $registry
+        private readonly Registry $registry,
+        private readonly PageHead $pageHead,
+        private readonly Permalink $permalink
     ) {
     }
 
@@ -54,6 +58,11 @@ class View implements HttpGetActionInterface
         /** @var Page $page */
         $page = $this->resultFactory->create(ResultFactory::TYPE_PAGE);
         $page->getConfig()->getTitle()->set((string) $author->getName());
+        $this->pageHead->setCanonical(
+            $page->getConfig(),
+            $this->permalink->getAuthorPath((string) $author->getSlug())
+        );
+
         return $page;
     }
 

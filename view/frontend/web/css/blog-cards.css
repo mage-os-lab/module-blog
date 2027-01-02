@@ -43,6 +43,9 @@
     font-family: var(--mageos-blog-font);
     font-size: var(--mageos-blog-text);
     line-height: 1.7;
+
+    /* A long word or URL wraps, also inside a grid or flex column. */
+    overflow-wrap: anywhere;
 }
 
 .mageos-blog a {

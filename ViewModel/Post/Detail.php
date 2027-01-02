@@ -7,11 +7,13 @@ namespace MageOS\Blog\ViewModel\Post;
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\DataObject;
 use Magento\Framework\Registry;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\Data\PostInterface;
+use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Api\RelatedPostsProviderInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Controller\Post\View as PostViewController;
@@ -31,7 +33,8 @@ class Detail implements ArgumentInterface, PostPresenterInterface
         private readonly TagRepositoryInterface $tagRepository,
         private readonly SearchCriteriaBuilder $searchCriteriaBuilder,
         private readonly RelatedPostsProviderInterface $relatedPostsProvider,
-        private readonly Permalink $permalink
+        private readonly Permalink $permalink,
+        private readonly TimezoneInterface $localeDate,
     ) {
     }
 
@@ -79,6 +82,11 @@ class Detail implements ArgumentInterface, PostPresenterInterface
         return $this->permalink;
     }
 
+    private function localeDate(): TimezoneInterface
+    {
+        return $this->localeDate;
+    }
+
     public function getFeaturedImageAlt(?PostInterface $post = null): string
     {
         $post ??= $this->getPost();
@@ -87,6 +95,8 @@ class Detail implements ArgumentInterface, PostPresenterInterface
     }
 
     /**
+     * Only the tags that have a page on this store view.
+     *
      * @return array<int, array{title: string, url: string}>
      */
     public function getTags(): array
@@ -100,11 +110,13 @@ class Detail implements ArgumentInterface, PostPresenterInterface
             return [];
         }
         $criteria = $this->searchCriteriaBuilder
-            ->addFilter('tag_id', $tagIds, 'in')
+            ->addFilter(TagInterface::TAG_ID, $tagIds, 'in')
+            ->addFilter(TagInterface::IS_ACTIVE, 1)
+            ->addFilter(TagInterface::STORE_IDS, [(int) $this->storeManager->getStore()->getId(), 0], 'in')
             ->create();
         $tags = $this->tagRepository->getList($criteria)->getItems();
         $out = [];
-        /** @var \MageOS\Blog\Api\Data\TagInterface $tag */
+        /** @var TagInterface $tag */
         foreach ($tags as $tag) {
             $out[] = [
                 'title' => (string) $tag->getTitle(),
@@ -244,6 +256,15 @@ class Detail implements ArgumentInterface, PostPresenterInterface
             ],
         ];
 
+        $authorName = $this->getAuthorName($post);
+        if ($authorName !== null && $authorName !== '') {
+            $data['author'] = ['@type' => 'Person', 'name' => $authorName];
+            $authorUrl = $this->getAuthorUrl($post);
+            if ($authorUrl !== null) {
+                $data['author']['url'] = $authorUrl;
+            }
+        }
+
         $published = $this->formatIso($post->getPublishDate());
         if ($published !== '') {
             $data['datePublished'] = $published;
@@ -263,7 +284,8 @@ class Detail implements ArgumentInterface, PostPresenterInterface
             $data['description'] = $description;
         }
 
-        $json = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        // HEX_TAG: a "</script>" in a title would otherwise close the JSON-LD element.
+        $json = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
 
         return $json !== false ? $json : '';
     }
@@ -275,7 +297,7 @@ class Detail implements ArgumentInterface, PostPresenterInterface
             return null;
         }
         if ($post->getOgImage() !== null && $post->getOgImage() !== '') {
-            return $this->mediaUrl() . 'mageos_blog/' . $post->getOgImage();
+            return $this->mediaUrl() . 'mageos_blog/' . ltrim($post->getOgImage(), '/');
         }
 
         return $this->getFeaturedImageUrl($post);
@@ -294,7 +316,22 @@ class Detail implements ArgumentInterface, PostPresenterInterface
 
         return $field === 'title'
             ? (string) $post->getTitle()
-            : (string) ($post->getShortContent() ?? '');
+            : $this->toPlainText((string) ($post->getShortContent() ?? ''));
+    }
+
+    /**
+     * The excerpt is HTML; a meta tag shows markup as literal text.
+     */
+    private function toPlainText(string $html): string
+    {
+        $text = (string) preg_replace(
+            ['#<(style|script)\b[^>]*>.*?</\1>#is', '#\{\{.*?\}\}#s', '#<[^>]+>#'],
+            ' ',
+            $html
+        );
+
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- decodes to plain text; output is escaped
+        return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }
 
     private function readField(PostInterface $post, string $field): string

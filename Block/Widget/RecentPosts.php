@@ -7,16 +7,14 @@ namespace MageOS\Blog\Block\Widget;
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\Api\SortOrder;
 use Magento\Framework\Api\SortOrderBuilder;
-use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\View\Element\Template;
-use Magento\Widget\Block\BlockInterface;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Block\BlogCacheIdentities;
 use MageOS\Blog\Model\BlogPostStatus;
 use MageOS\Blog\Model\Url\Permalink;
 
-class RecentPosts extends Template implements BlockInterface, IdentityInterface
+class RecentPosts extends AbstractWidget
 {
     use BlogCacheIdentities;
 
@@ -53,6 +51,7 @@ class RecentPosts extends Template implements BlockInterface, IdentityInterface
     public function getPosts(): array
     {
         $count = max(1, (int) $this->getData('count'));
+        $storeId = (int) $this->_storeManager->getStore()->getId();
         $sort = $this->sortOrderBuilder
             ->setField(PostInterface::PUBLISH_DATE)
             ->setDirection(SortOrder::SORT_DESC)
@@ -60,6 +59,7 @@ class RecentPosts extends Template implements BlockInterface, IdentityInterface
 
         $criteria = $this->criteriaBuilder
             ->addFilter(PostInterface::STATUS, BlogPostStatus::Published->value)
+            ->addFilter(PostInterface::STORE_IDS, [$storeId, 0], 'in')
             ->addSortOrder($sort)
             ->setPageSize($count)
             ->setCurrentPage(1)

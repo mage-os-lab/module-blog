@@ -15,7 +15,9 @@ use Magento\Framework\View\Result\Page;
 use Magento\Store\Model\StoreManagerInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\Seo\PageHead;
 use MageOS\Blog\Model\StoreVisibility;
+use MageOS\Blog\Model\Url\Permalink;
 
 class View implements HttpGetActionInterface
 {
@@ -29,6 +31,8 @@ class View implements HttpGetActionInterface
         private readonly Registry $registry,
         private readonly StoreManagerInterface $storeManager,
         private readonly StoreVisibility $storeVisibility,
+        private readonly PageHead $pageHead,
+        private readonly Permalink $permalink,
     ) {
     }
 
@@ -63,6 +67,11 @@ class View implements HttpGetActionInterface
         /** @var Page $page */
         $page = $this->resultFactory->create(ResultFactory::TYPE_PAGE);
         $page->getConfig()->getTitle()->set((string) ($tag->getMetaTitle() ?: $tag->getTitle()));
+        $this->pageHead->setMeta($page->getConfig(), $tag->getMetaDescription());
+        $this->pageHead->setCanonical(
+            $page->getConfig(),
+            $this->permalink->getTagPath($tag->getUrlKey())
+        );
         return $page;
     }
 
