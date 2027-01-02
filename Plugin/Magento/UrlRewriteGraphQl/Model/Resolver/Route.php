@@ -22,9 +22,9 @@ use MageOS\Blog\Model\Resolver\UrlResolver\UrlEntityReadability;
  * So the check happens here, on the way out: anything ReadPolicy denies is dropped and null returned, and
  * an entity the provider cannot load (RouteNotSupportedException) ends in the same null.
  *
- * The blog home and search pages have no entity, so their rows carry entity id 0. Core refuses a served
+ * The blog home, search and archive pages have no entity, so their rows carry entity id 0. Core refuses a served
  * row like that with GraphQlNoSuchEntityException, and answers a redirect to one as a RoutableUrl without
- * a type. This plugin answers both itself, as BlogIndexPage and BlogSearchPage.
+ * a type. This plugin answers them itself, as BlogIndexPage, BlogSearchPage and BlogArchivePage.
  */
 class Route
 {
@@ -91,8 +91,8 @@ class Route
     }
 
     /**
-     * The route query's answer for a blog home or search page. RoutableTypeResolver turns its type_id
-     * into BlogIndexPage or BlogSearchPage.
+     * The route query's answer for a blog home, search or archive page. RoutableTypeResolver turns its type_id
+     * into one of them.
      *
      * @return array<string, mixed>
      */

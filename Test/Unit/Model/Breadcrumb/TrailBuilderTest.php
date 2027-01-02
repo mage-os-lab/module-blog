@@ -10,6 +10,7 @@ use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Model\Breadcrumb\TrailBuilder;
+use MageOS\Blog\Model\Config;
 use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +24,7 @@ final class TrailBuilderTest extends TestCase
 
         self::assertSame(['home', 'blog'], array_keys($trail));
         self::assertSame('https://shop.test/', $trail['home']['link']);
+        self::assertSame('Our stories', $trail['blog']['label']);
         self::assertArrayNotHasKey('link', $trail['blog']);
     }
 
@@ -91,6 +93,19 @@ final class TrailBuilderTest extends TestCase
         self::assertArrayNotHasKey('link', $trail['blog_search']);
     }
 
+    #[Test]
+    public function archive_trail_links_the_archive_only_from_a_month(): void
+    {
+        $overview = $this->builder()->forArchive();
+        $month = $this->builder()->forArchive('December 2026');
+
+        self::assertSame(['home', 'blog', 'blog_archive'], array_keys($overview));
+        self::assertArrayNotHasKey('link', $overview['blog_archive']);
+        self::assertSame('https://shop.test/blog/archive', $month['blog_archive']['link']);
+        self::assertSame('December 2026', $month['blog_archive_month']['label']);
+        self::assertArrayNotHasKey('link', $month['blog_archive_month']);
+    }
+
     private function builder(): TrailBuilder
     {
         $urlBuilder = $this->createStub(UrlInterface::class);
@@ -98,7 +113,10 @@ final class TrailBuilderTest extends TestCase
             static fn (string $route, ?array $params = null): string => 'https://shop.test/' . ($params['_direct'] ?? '')
         );
 
-        return new TrailBuilder($urlBuilder, PermalinkFixture::create());
+        $config = $this->createStub(Config::class);
+        $config->method('getIndexTitle')->willReturn('Our stories');
+
+        return new TrailBuilder($urlBuilder, PermalinkFixture::create(), $config);
     }
 
     private function post(string $title): PostInterface

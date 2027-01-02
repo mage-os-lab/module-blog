@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \MageOS\Blog\Block\Archive\Index $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var \MageOS\Blog\ViewModel\Archive\Listing $viewModel */
+$viewModel = $block->getData('view_model');
+$posts = $viewModel->getPosts();
+$years = $viewModel->getMonth() === null ? $viewModel->getMonthsByYear() : [];
+?>
+<div class="mageos-blog mageos-blog-container">
+    <header class="mageos-blog-context">
+        <h1 class="mageos-blog-context__title"><?= $escaper->escapeHtml($viewModel->getTitle()); ?></h1>
+    </header>
+
+    <?php foreach ($years as $year => $months): ?>
+        <section class="mageos-blog-archive__year">
+            <h2 class="mageos-blog-archive__title"><?= (int) $year; ?></h2>
+            <ul class="mageos-blog-archive__months">
+                <?php foreach ($months as $month): ?>
+                    <li>
+                        <a href="<?= $escaper->escapeUrl($month['url']); ?>">
+                            <?= $escaper->escapeHtml($month['label']); ?></a>
+                        <span class="mageos-blog-sidebar__count">(<?= (int) $month['count']; ?>)</span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endforeach; ?>
+
+    <?php if ($posts !== []): ?>
+        <div class="mageos-blog-cards">
+            <?php foreach ($posts as $post): ?>
+                <?= $block->getLayout()
+                    ->createBlock(\Magento\Framework\View\Element\Template::class)
+                    ->setTemplate('MageOS_Blog::post/card.phtml')
+                    ->setData('post', $post)
+                    ->setData('view_model', $viewModel)
+                    ->toHtml(); ?>
+            <?php endforeach; ?>
+        </div>
+        <?php if ($viewModel->getTotalPages() > 1): ?>
+            <?= $block->getLayout()
+                ->createBlock(\Magento\Framework\View\Element\Template::class)
+                ->setTemplate('MageOS_Blog::post/pagination.phtml')
+                ->setData('view_model', $viewModel)
+                ->setData('total_pages', $viewModel->getTotalPages())
+                ->toHtml(); ?>
+        <?php endif; ?>
+    <?php elseif ($years === []): ?>
+        <p class="mageos-blog-empty"><?= $escaper->escapeHtml(__('No posts published in this period.')); ?></p>
+    <?php endif; ?>
+</div>

@@ -16,7 +16,9 @@ use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Controller\Post\View as PostViewController;
 use MageOS\Blog\Model\Config;
 use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
+use MageOS\Blog\Test\Unit\ViewModel\TimezoneFixture;
 use MageOS\Blog\ViewModel\Post\Detail;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -102,6 +104,46 @@ final class DetailTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('ogTypeCases')]
+    public function an_unknown_og_type_is_not_set(?string $post, string $default, string $expected): void
+    {
+        $this->config->method('getOgDefaultType')->willReturn($default);
+        $this->registerPost($this->makePost(['og_type' => $post]));
+
+        self::assertSame($expected, $this->makeViewModel()->getOgTags()['og:type']);
+    }
+
+    /**
+     * @return array<string, array{?string, string, string}>
+     */
+    public static function ogTypeCases(): array
+    {
+        return [
+            'the post wins' => ['book', 'website', 'book'],
+            'unknown on the post' => ['blog post', 'website', 'website'],
+            'blank on the post' => [' ', 'website', 'website'],
+            'unknown in both places' => ['blog post', 'nonsense', 'article'],
+        ];
+    }
+
+    #[Test]
+    public function blank_texts_fall_back_to_the_next_one(): void
+    {
+        $post = $this->makePost([
+            'title' => 'Title', 'og_title' => '  ', 'meta_title' => '', 'og_image' => ' ',
+            'meta_description' => '   ', 'short_content' => '<p>Excerpt</p>', 'featured_image_alt' => ' ',
+        ]);
+        $this->registerPost($post);
+        $viewModel = $this->makeViewModel();
+        $tags = $viewModel->getOgTags();
+
+        self::assertSame('Title', $tags['og:title']);
+        self::assertSame('Excerpt', $tags['og:description']);
+        self::assertArrayNotHasKey('og:image', $tags);
+        self::assertSame('Title', $viewModel->getFeaturedImageAlt());
+    }
+
+    #[Test]
     public function get_twitter_tags_uses_summary_large_image_when_og_image_present(): void
     {
         $post = $this->makePost(['og_image' => 'hero.jpg']);
@@ -139,6 +181,29 @@ final class DetailTest extends TestCase
         $detail = $this->makeViewModel();
 
         self::assertSame('@mageos', $detail->getTwitterTags()['twitter:site']);
+    }
+
+    #[Test]
+    public function og_description_falls_back_to_the_excerpt_as_plain_text(): void
+    {
+        $this->registerPost($this->makePost([
+            'short_content' => '<style>.x{color:red}</style><p>Bold <strong>excerpt</strong> &amp; more</p>',
+        ]));
+
+        self::assertSame('Bold excerpt & more', $this->makeViewModel()->getOgTags()['og:description']);
+    }
+
+    #[Test]
+    public function json_ld_cannot_be_closed_by_a_title(): void
+    {
+        $this->registerPost($this->makePost(['title' => 'Hi </script><b>x</b>']));
+        $this->config->method('isJsonLdEnabled')->willReturn(true);
+        $this->storeManager->method('getStore')->willReturn($this->createStub(Store::class));
+
+        $json = $this->makeViewModel()->getJsonLd();
+
+        self::assertStringNotContainsString('</script>', $json);
+        self::assertSame('Hi </script><b>x</b>', json_decode($json, true)['headline']);
     }
 
     #[Test]
@@ -205,6 +270,7 @@ final class DetailTest extends TestCase
         $post->method('getFeaturedImage')->willReturn($attrs['featured_image'] ?? null);
         $post->method('getShortContent')->willReturn($attrs['short_content'] ?? null);
         $post->method('getPublishDate')->willReturn($attrs['publish_date'] ?? null);
+        $post->method('getFeaturedImageAlt')->willReturn($attrs['featured_image_alt'] ?? null);
 
         return $post;
     }
@@ -228,6 +294,7 @@ final class DetailTest extends TestCase
             $this->searchCriteriaBuilder,
             $this->relatedPostsProvider,
             PermalinkFixture::create(),
+            TimezoneFixture::create(),
         );
     }
 }

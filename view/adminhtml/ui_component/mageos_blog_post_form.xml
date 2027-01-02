@@ -11,6 +11,9 @@
     <settings>
         <buttons>
             <button name="save" class="MageOS\Blog\Block\Adminhtml\Post\Edit\SaveButton"/>
+            <button name="save_and_continue" class="MageOS\Blog\Block\Adminhtml\Post\Edit\SaveAndContinueButton"/>
+            <button name="preview" class="MageOS\Blog\Block\Adminhtml\Post\Edit\PreviewButton"/>
+            <button name="duplicate" class="MageOS\Blog\Block\Adminhtml\Post\Edit\DuplicateButton"/>
             <button name="delete" class="MageOS\Blog\Block\Adminhtml\Post\Edit\DeleteButton"/>
             <button name="back" class="MageOS\Blog\Block\Adminhtml\Post\Edit\BackButton"/>
         </buttons>
@@ -94,6 +97,49 @@
                 </date>
             </formElements>
         </field>
+        <field name="unpublish_date" formElement="date" sortOrder="42">
+            <settings>
+                <dataType>date</dataType>
+                <label translate="true">Unpublish Date</label>
+                <notice translate="true">The post is archived at this time. Leave empty to keep it online.</notice>
+                <dataScope>unpublish_date</dataScope>
+            </settings>
+            <formElements>
+                <date>
+                    <settings>
+                        <options>
+                            <option name="showsTime" xsi:type="boolean">true</option>
+                            <option name="timeFormat" xsi:type="string">HH:mm</option>
+                            <option name="dateFormat" xsi:type="string">y-MM-dd</option>
+                        </options>
+                    </settings>
+                </date>
+            </formElements>
+        </field>
+        <field name="is_featured" formElement="checkbox" sortOrder="45">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="default" xsi:type="number">0</item>
+                </item>
+            </argument>
+            <settings>
+                <dataType>boolean</dataType>
+                <label translate="true">Featured</label>
+                <dataScope>is_featured</dataScope>
+                <notice translate="true">Featured posts come first on the blog home and category pages.</notice>
+            </settings>
+            <formElements>
+                <checkbox>
+                    <settings>
+                        <valueMap>
+                            <map name="false" xsi:type="number">0</map>
+                            <map name="true" xsi:type="number">1</map>
+                        </valueMap>
+                        <prefer>toggle</prefer>
+                    </settings>
+                </checkbox>
+            </formElements>
+        </field>
         <field name="author_id" formElement="select" sortOrder="50">
             <settings>
                 <dataType>text</dataType>
@@ -103,7 +149,8 @@
             <formElements>
                 <select>
                     <settings>
-                        <options class="MageOS\Blog\Ui\Component\Form\Authors\Options"/>
+                        <options class="MageOS\Blog\Ui\Component\Form\Authors\PostOptions"/>
+                        <caption translate="true">-- No Author --</caption>
                     </settings>
                 </select>
             </formElements>
@@ -236,6 +283,7 @@
                 <select>
                     <settings>
                         <options class="MageOS\Blog\Model\Config\Source\Robots"/>
+                        <caption translate="true">-- Use Default --</caption>
                     </settings>
                 </select>
             </formElements>
@@ -254,13 +302,20 @@
                 <dataScope>og_description</dataScope>
             </settings>
         </field>
-        <field name="og_type" formElement="input" sortOrder="70">
+        <field name="og_type" formElement="select" sortOrder="70">
             <settings>
                 <dataType>text</dataType>
                 <label translate="true">OpenGraph Type</label>
                 <dataScope>og_type</dataScope>
-                <notice translate="true">Default: article. Override per post when needed.</notice>
             </settings>
+            <formElements>
+                <select>
+                    <settings>
+                        <options class="MageOS\Blog\Model\Config\Source\OgType"/>
+                        <caption translate="true">-- Use Default --</caption>
+                    </settings>
+                </select>
+            </formElements>
         </field>
     </fieldset>
 
@@ -349,7 +404,13 @@
         <field name="related_product_ids" formElement="select" sortOrder="20">
             <argument name="data" xsi:type="array">
                 <item name="config" xsi:type="array">
-                    <item name="component" xsi:type="string">Magento_Ui/js/form/element/ui-select</item>
+                    <item name="component" xsi:type="string">MageOS_Blog/js/form/element/product-select</item>
+                    <item name="searchOptions" xsi:type="boolean">true</item>
+                    <item name="searchUrl" xsi:type="url" path="mageos_blog/post/searchProducts"/>
+                    <item name="filterPlaceholder" xsi:type="string" translate="true">Product name or SKU</item>
+                    <item name="emptyOptionsHtml" xsi:type="string" translate="true">Type to search for products</item>
+                    <item name="filterRateLimit" xsi:type="string">400</item>
+                    <item name="filterRateLimitMethod" xsi:type="string">notifyWhenChangesStop</item>
                     <item name="filterOptions" xsi:type="boolean">true</item>
                     <item name="chipsEnabled" xsi:type="boolean">true</item>
                     <item name="disableLabel" xsi:type="boolean">true</item>
@@ -388,6 +449,30 @@
                         <options class="MageOS\Blog\Ui\Component\Form\Stores\Options"/>
                     </settings>
                 </multiselect>
+            </formElements>
+        </field>
+        <field name="translation_ids" formElement="select" sortOrder="20">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="component" xsi:type="string">Magento_Ui/js/form/element/ui-select</item>
+                    <item name="filterOptions" xsi:type="boolean">true</item>
+                    <item name="chipsEnabled" xsi:type="boolean">true</item>
+                    <item name="disableLabel" xsi:type="boolean">true</item>
+                    <item name="elementTmpl" xsi:type="string">ui/grid/filters/elements/ui-select</item>
+                </item>
+            </argument>
+            <settings>
+                <dataType>text</dataType>
+                <label translate="true">Translations</label>
+                <notice translate="true">The same post in other languages. The link works in both directions: hreflang tags are added, and the language switcher opens the translation.</notice>
+                <dataScope>translation_ids</dataScope>
+            </settings>
+            <formElements>
+                <select>
+                    <settings>
+                        <options class="MageOS\Blog\Ui\Component\Form\Translations\Options"/>
+                    </settings>
+                </select>
             </formElements>
         </field>
     </fieldset>

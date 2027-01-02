@@ -8,6 +8,7 @@ use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\View\Element\Template;
 use MageOS\Blog\Block\BlogCacheIdentities;
 use MageOS\Blog\Model\Post;
+use MageOS\Blog\Model\Tag;
 use MageOS\Blog\ViewModel\Post\Detail;
 
 class View extends Template implements IdentityInterface
@@ -15,8 +16,8 @@ class View extends Template implements IdentityInterface
     use BlogCacheIdentities;
 
     /**
-     * The post itself, plus the related posts rendered in its footer — editing
-     * one of those changes this page's markup too.
+     * The post itself with its author and tags, plus the related posts rendered in its footer — editing
+     * one of those changes this page's markup too. The translations are in the head.
      *
      * @return string[]
      */
@@ -33,8 +34,9 @@ class View extends Template implements IdentityInterface
         }
 
         return array_values(array_unique(array_merge(
-            $this->entityIdentity(Post::CACHE_TAG, $post->getPostId()),
-            $this->postIdentities($viewModel->getRelatedPosts())
+            $this->postIdentities([$post, ...$viewModel->getRelatedPosts()]),
+            array_map(static fn (int $id): string => Tag::CACHE_TAG . '_' . $id, $post->getTagIds()),
+            array_map(static fn (int $id): string => Post::CACHE_TAG . '_' . $id, $post->getTranslationIds())
         )));
     }
 }

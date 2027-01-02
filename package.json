@@ -1,0 +1,11 @@
+{
+    "name": "mageos-module-blog-e2e",
+    "private": true,
+    "description": "Browser tests of MageOS_Blog, see Test/e2e/README.md",
+    "scripts": {
+        "test:e2e": "playwright test --config Test/e2e"
+    },
+    "devDependencies": {
+        "@playwright/test": "1.65.0"
+    }
+}

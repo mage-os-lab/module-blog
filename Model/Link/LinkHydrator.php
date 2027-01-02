@@ -13,6 +13,7 @@ use MageOS\Blog\Model\Post\Link\RelatedPostLinkManager;
 use MageOS\Blog\Model\Post\Link\RelatedProductLinkManager;
 use MageOS\Blog\Model\Post\Link\StoreLinkManager as PostStoreLinkManager;
 use MageOS\Blog\Model\Post\Link\TagLinkManager;
+use MageOS\Blog\Model\Post\Link\TranslationLinkManager;
 use MageOS\Blog\Model\Tag\Link\StoreLinkManager as TagStoreLinkManager;
 
 /**
@@ -28,6 +29,7 @@ class LinkHydrator
         private readonly TagStoreLinkManager $tagStores,
         private readonly RelatedPostLinkManager $relatedPosts,
         private readonly RelatedProductLinkManager $relatedProducts,
+        private readonly TranslationLinkManager $translations,
     ) {
     }
 
@@ -45,11 +47,13 @@ class LinkHydrator
         $stores = $this->postStores->getLinkedIdsForMany($ids);
         $relatedPosts = $this->relatedPosts->getLinkedIdsForMany($ids);
         $relatedProducts = $this->relatedProducts->getLinkedIdsForMany($ids);
+        $translations = $this->translations->getLinkedIdsForMany($ids);
         foreach ($posts as $post) {
             $id = (int) $post->getPostId();
             $post->setStoreIds($stores[$id] ?? []);
             $post->setRelatedPostIds($relatedPosts[$id] ?? []);
             $post->setRelatedProductIds($relatedProducts[$id] ?? []);
+            $post->setTranslationIds($translations[$id] ?? []);
         }
     }
 

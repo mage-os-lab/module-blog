@@ -43,6 +43,9 @@
     font-family: var(--mageos-blog-font);
     font-size: var(--mageos-blog-text);
     line-height: 1.7;
+
+    /* A long word or URL wraps, also inside a grid or flex column. */
+    overflow-wrap: anywhere;
 }
 
 .mageos-blog a {
@@ -79,6 +82,16 @@
     object-fit: cover;
     border-radius: 0.375rem;
     display: block;
+}
+
+.mageos-blog-card__featured {
+    display: inline-block;
+    margin: 0 0 0.5rem;
+    padding: 0.125em 0.625em;
+    border-radius: 0.25rem;
+    background: var(--mageos-blog-chip-bg);
+    font-size: var(--mageos-blog-meta-size);
+    font-weight: 600;
 }
 
 .mageos-blog-card__title {

@@ -6,3 +6,6 @@ infection.log
 *.log
 .playwright-mcp/
 *.png
+node_modules/
+Test/e2e/playwright-report/
+Test/e2e/test-results/

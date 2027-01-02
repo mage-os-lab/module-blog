@@ -7,5 +7,10 @@
              method="execute">
             <schedule>* * * * *</schedule>
         </job>
+        <job name="mageos_blog_archive_expired_posts"
+             instance="MageOS\Blog\Cron\ArchiveExpiredPosts"
+             method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
     </group>
 </config>

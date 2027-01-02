@@ -1,16 +1,12 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (claude.ai/code) when working in this repository.
 
 ## Repository layout
 
-This is a **Magento 2 module** (`MageOS_Blog`, composer package `mageos/module-blog`). The repo root *is* the module directory — `registration.php` registers it via `ComponentRegistrar::MODULE` with `__DIR__`, and the PSR-4 root `MageOS\Blog\\` maps to the repo root. When installed normally, this tree lives at `app/code/MageOS/Blog/` or `vendor/mageos/module-blog/`.
+A **Magento 2 module** (`MageOS_Blog`, composer package `mage-os/module-blog`). The repo root *is* the module directory; PSR-4 `MageOS\Blog\` maps to it. Checks are listed in `CONTRIBUTING.md` (`composer test` runs unit tests, PHPStan, PHP-CS-Fixer and phpcs).
 
-There is no test suite, build system, or linter configuration checked into this repo. It is consumed by a parent Magento 2 application that provides those.
-
-## Common commands (run from the parent Magento app, not this repo)
-
-After changing anything DI-relevant, schema, routes, layout, or UI components:
+From the parent Magento app, after changing DI, schema, layout or UI components:
 
 ```bash
 bin/magento setup:upgrade
@@ -18,77 +14,31 @@ bin/magento setup:di:compile
 bin/magento cache:clean
 ```
 
-These are the smoke-test commands — if DI or schema wiring is broken, `setup:di:compile` will fail first.
+## Architecture: the non-obvious pieces
 
-Module toggle:
+- **URLs are rows in `url_rewrite`.** There is no custom router. `Plugin/Repository/*/UrlRewritePlugin` writes the rows when an entity is saved through its repository; `Observer/RegenerateUrlRewritesOnPermalinkChange` and `Console/Command/RegenerateUrlRewrites` rebuild them. Saving through a resource model skips them. They are written through `Model/Url/ChangedRewritePersister`, which skips unchanged rows: writing them again locks the table, and two saves at the same moment then block each other. Always build paths with `Model/Url/Permalink`, because the segments are configurable per store view.
+- **Everything is gated by `mageos_blog/general/enabled`**, which defaults to `0`. Every entry point must check it. Widgets extend `Block/Widget/AbstractWidget`, which does; cron jobs ask `Model/EnabledStores`, because the setting can differ per store view.
+- **Config is read through `Model/Config.php`** only. Fields are in `etc/adminhtml/system.xml`, defaults in `etc/config.xml`.
+- **ViewModels that render post cards** implement `PostPresenterInterface` through `PostPresenterTrait`; listings with pages implement `PaginationInterface`. `Test/Unit/ViewModel/PostPresenterConformanceTest` covers them all.
+- **SEO head values** (description, keywords, robots, canonical) are set by the controllers through `Model/Seo/PageHead`. Open Graph, Twitter and JSON-LD come from `ViewModel/Post/Detail`.
+- **Cache tags:** every block that renders blog content implements `IdentityInterface`. Scheduled publishing (`Cron/PublishScheduledPosts`, every minute) saves the post, and those tags are what refresh the cached pages.
+- **The main menu** is built by `Model/Menu/BlogMenu` for Luma (plugin on `Topmenu`) and for the Hyvä package. It is on every page, so it has its own cache tag, and `Model/CategoryRepository` clears it only for a category that is or was in the menu.
+- **`update_time` columns update themselves.** A direct SQL update that is not an edit, such as the view counter, must set `update_time` to itself, or sitemap and JSON-LD report a false modification date.
+- **`publish_date` is stored in UTC** and shown in the store's language and time zone.
+- **GraphQL:** resolvers are in `Model/Resolver/`. The URL resolver data providers in `etc/graphql/di.xml` must be added next to the core ones, never replace them.
+- **IDs that point to another row** (author, parent, store views, links) are checked by `Model/Post/LinkValidator` when the repository saves, so a wrong one gives a readable error.
+- **A refused save in an admin form keeps the input** through `Ui/DataProvider/RefusedInput`: the save action calls `keep()`, the form's data provider `take()`. An uploaded image must go back as a stored one, because it is already moved.
 
-```bash
-bin/magento module:enable MageOS_Blog
-bin/magento module:status MageOS_Blog
-```
+## Browser tests
 
-## Architecture — non-obvious pieces
+`Test/e2e/` (Playwright) runs in CI on Luma, and in the CI of the Hyvä package on Hyvä, see `Test/e2e/README.md`. Select by `mageos-blog-*` class names, never by text or by markup only one theme has.
 
-### Routing goes through a custom Router, not standard Magento routes
+## Hyvä support lives in a companion package
 
-`etc/{frontend,adminhtml}/routes.xml` declares the `blog` frontName, but almost no URL is dispatched the standard way. `Controller/Router.php` implements `\Magento\Framework\App\RouterInterface` and delegates path resolution to `MageOS\Blog\Model\UrlResolver` (`Api\UrlResolverInterface`).
+`mage-os/module-blog-hyva` ([mage-os-lab/module-blog-hyva](https://github.com/mage-os-lab/module-blog-hyva)) overrides the templates through Hyvä's compat-module fallback, which matches them by path: renaming or moving a template here silently drops its override. Class names in `view/frontend/web/css/` have a rule of the same name there.
 
-`UrlResolver::resolve($path)` parses `/blog/...` paths and returns `['type' => controllerName, 'id' => ..., 'params' => ...]`, where `type` is one of `Url::CONTROLLER_*` constants (`blog_index`, `post`, `category`, `tag`, `search`). The router then forwards to that controller. Permalink behavior (suffixes, slash handling, category nesting in post URLs, `/page/N` pagination) lives in `Model/Url.php` + `Model/UrlResolver.php` and is driven by `mageos_blog/permalink/*` config.
+## Conventions
 
-**When adding new URL patterns, edit `UrlResolver::resolve`, not routes.xml.** The large commented-out block in `Controller/Router.php::match()` is the legacy pre-resolver logic kept for reference.
-
-### Module is gated by a single enabled flag
-
-`Model\Config::XML_PATH_ENABLED` (`mageos_blog/general/enabled`) defaults to `0`. The Router short-circuits to `null` if disabled, and the Cron no-ops. Any new entry point should respect this.
-
-### Config is centralized
-
-`Model/Config.php` defines every `XML_PATH_*` constant. Do not scatter `scopeConfig->getValue('mageos_blog/...')` calls — add a constant and (if needed) a getter here. Admin-facing definitions live in `etc/adminhtml/system.xml`, defaults in `etc/config.xml`.
-
-### Hyvä support lives in a companion package
-
-This module has no Hyvä-specific code. On a Hyvä theme its templates render unstyled, because their CSS ships through Luma's LESS pipeline. `mage-os/module-blog-hyva` ([mage-os-lab/module-blog-hyva](https://github.com/mage-os-lab/module-blog-hyva), a `suggest` in `composer.json`) overrides them through Hyvä's compat-module fallback, which matches templates by path: renaming or moving a template here silently drops its Hyvä override.
-
-### PageBuilder compatibility
-
-`etc/di.xml` registers `blog_post`, `blog_category`, `blog_tag` with `Magento\PageBuilder\Model\UpgradableEntitiesPool` so that the `content` / `short_content` fields get PageBuilder upgrade handling. Adding new content-bearing entities requires extending that pool entry.
-
-### Sitemap integration
-
-Three `Model\Sitemap\ItemProvider\*` classes (Index, Post, Category) are wired into `Magento\Sitemap\Model\ItemProvider\Composite` via `etc/di.xml`. Per-entity enable/frequency/priority comes from `mageos_blog/sitemap/*`. `Api\SitemapConfigInterface` → `Model\Sitemap\SitemapConfig` reads those values.
-
-### Image upload is one virtualType, three controllers
-
-`MageOS\Blog\ImageUpload` is a virtualType of `Model\ImageUploader` with `basePath=mageos_blog`, `baseTmpPath=mageos_blog/tmp`. `Controller\Adminhtml\Post\Upload\{FeaturedImg,OgImg,Gallery}` all inject that same virtualType. Adding a new image field = add a controller that takes `imageUploader` as `MageOS\Blog\ImageUpload`.
-
-### Widget links
-
-`Block\Widget\Link` is the shared base; `Block\Widget\{Post,Category,Tag}Link` are virtualTypes in `etc/di.xml` that differ only by injected `modelRepository`. Widget XML lives in `etc/widget.xml`.
-
-### GraphQL
-
-`etc/schema.graphqls` declares `blogPosts`, `blogCategories`, `blogTags` queries. Resolvers in `Model/Resolver/` ({Posts,Categories,Tags}.php).
-
-### Cron
-
-`etc/crontab.xml` runs `Cron\PublishScheduledPosts::execute` every minute. It finds posts with `is_active=1` whose `publish_time` fell within the last 2 minutes and re-saves them to invalidate FPC — this is the mechanism that makes scheduled posts appear under full-page caching.
-
-### Data model
-
-Primary tables (`etc/db_schema.xml`): `blog_post`, `blog_category`, `blog_tag`, `blog_comment`, plus pivots `blog_post_store`, `blog_category_store`, `blog_tag_store`, `blog_post_category`, `blog_post_tag`, `blog_post_relatedproduct`, `blog_post_relatedpost`. Foreign keys cascade on delete. Fulltext indexes exist on `title/meta_keywords/meta_description/identifier/content` for posts and categories — don't remove them when altering those tables.
-
-### Admin UI components
-
-`view/adminhtml/ui_component/*.xml` + data providers in `Ui/DataProvider/{Post,Category,Tag,Comment}/`. Admin grids and forms follow standard Magento UI component conventions.
-
-### Import from other blog modules
-
-`Model/Import/` contains importers for AheadWorks (Aw, Aw2), Magefun, Mageplaza (Mageplaza, Mageplaza1), Mirasvit, and WordPress. All extend `AbstractImport`. The admin entry point is under `Controller/Adminhtml/Import/`.
-
-## Conventions found in this codebase
-
-- `declare(strict_types=1);` at the top of every new PHP file (matches existing files).
-- Config constants: `XML_PATH_<SECTION>_<FIELD>` in `Model/Config.php`, built from `MODULE_SYS_KEY` + `SYS_*` constants.
-- Controller `type` strings come from `Model\Url::CONTROLLER_*` — don't hardcode `'post'`, `'category'`, etc.
-- New `Api/*Interface` → paired `Model/*` implementation wired via `<preference>` in `etc/di.xml`.
-- The module depends on (sequence) `Magento_Cms` and `Magento_Catalog` (`etc/module.xml`).
+- `declare(strict_types=1);` in every PHP file.
+- New `Api/*Interface` gets a `Model/*` implementation and a `<preference>` in `etc/di.xml`.
+- Conventional Commits. `CHANGELOG.md` is generated by release-please.

@@ -2,6 +2,9 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="blog_default"/>
+    <head>
+        <script src="MageOS_Blog::js/post-views.js" defer="true"/>
+    </head>
     <body>
         <referenceBlock name="page.main.title" remove="true"/>
         <referenceContainer name="head.additional">
@@ -19,11 +22,41 @@
                     <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Post\Detail</argument>
                 </arguments>
             </block>
+            <block class="Magento\Framework\View\Element\Template"
+                   name="mageos_blog.post.hreflang"
+                   template="MageOS_Blog::post/hreflang.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Post\Hreflang</argument>
+                </arguments>
+            </block>
         </referenceContainer>
         <referenceContainer name="content">
             <block class="MageOS\Blog\Block\Post\View"
                    name="mageos_blog.post.view"
                    template="MageOS_Blog::post/view.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Post\Detail</argument>
+                </arguments>
+                <block class="Magento\Framework\View\Element\Template"
+                       name="mageos_blog.post.share"
+                       as="share"
+                       template="MageOS_Blog::post/share.phtml">
+                    <arguments>
+                        <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Post\Detail</argument>
+                        <argument name="social_share" xsi:type="object">MageOS\Blog\ViewModel\Post\SocialShare</argument>
+                    </arguments>
+                </block>
+            </block>
+            <block class="MageOS\Blog\Block\Post\RelatedProducts"
+                   name="mageos_blog.post.related_products"
+                   template="MageOS_Blog::post/related-products.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Post\Detail</argument>
+                </arguments>
+            </block>
+            <block class="Magento\Framework\View\Element\Template"
+                   name="mageos_blog.post.views_counter"
+                   template="MageOS_Blog::post/views-counter.phtml">
                 <arguments>
                     <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Post\Detail</argument>
                 </arguments>

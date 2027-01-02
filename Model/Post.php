@@ -14,6 +14,9 @@ class Post extends AbstractExtensibleModel implements PostInterface, IdentityInt
 {
     public const CACHE_TAG = 'mageos_blog_post';
 
+    /** Carried by every page that lists posts, so a post that is not listed yet can clear it. */
+    public const LIST_CACHE_TAG = 'mageos_blog_post_list';
+
     protected $_eventPrefix = 'mageos_blog_post';
     protected $_eventObject = 'post';
 
@@ -24,7 +27,23 @@ class Post extends AbstractExtensibleModel implements PostInterface, IdentityInt
 
     public function getIdentities(): array
     {
-        return [self::CACHE_TAG . '_' . $this->getId()];
+        $identities = [self::CACHE_TAG . '_' . $this->getId()];
+
+        if ($this->changesStorefront()) {
+            $identities[] = self::LIST_CACHE_TAG;
+        }
+
+        return $identities;
+    }
+
+    /**
+     * Saving a draft changes no page; publishing, editing and unpublishing do.
+     */
+    public function changesStorefront(): bool
+    {
+        $statuses = [$this->getStatus(), (int) $this->getOrigData(self::STATUS)];
+
+        return \in_array(BlogPostStatus::Published->value, $statuses, true);
     }
 
     public function getPostId(): ?int
@@ -122,6 +141,27 @@ class Post extends AbstractExtensibleModel implements PostInterface, IdentityInt
     public function setPublishDate(?string $date): self
     {
         return $this->setData(self::PUBLISH_DATE, $date);
+    }
+
+    public function getUnpublishDate(): ?string
+    {
+        $value = $this->getData(self::UNPUBLISH_DATE);
+        return $value === null ? null : (string) $value;
+    }
+
+    public function setUnpublishDate(?string $date): self
+    {
+        return $this->setData(self::UNPUBLISH_DATE, $date);
+    }
+
+    public function getIsFeatured(): bool
+    {
+        return (bool) $this->getData(self::IS_FEATURED);
+    }
+
+    public function setIsFeatured(bool $flag): self
+    {
+        return $this->setData(self::IS_FEATURED, $flag);
     }
 
     public function getReadingTime(): ?int
@@ -285,6 +325,17 @@ class Post extends AbstractExtensibleModel implements PostInterface, IdentityInt
     public function setRelatedPostIds(array $ids): self
     {
         return $this->setData(self::RELATED_POST_IDS, array_map('intval', $ids));
+    }
+
+    public function getTranslationIds(): array
+    {
+        $ids = $this->getData(self::TRANSLATION_IDS);
+        return \is_array($ids) ? array_map('intval', $ids) : [];
+    }
+
+    public function setTranslationIds(array $ids): self
+    {
+        return $this->setData(self::TRANSLATION_IDS, array_map('intval', $ids));
     }
 
     public function getRelatedProductIds(): array

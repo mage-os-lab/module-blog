@@ -11,7 +11,7 @@ use MageOS\Blog\Model\Url\Permalink;
 use MageOS\Blog\Model\Url\UrlRewriteBuilder;
 
 /**
- * Finds the blog home and search pages for the urlResolver and route plugins.
+ * Finds the blog home, search and archive pages for the urlResolver and route plugins.
  *
  * These pages have no entity, so their rows carry entity id 0. Core refuses a served row like that
  * with GraphQlNoSuchEntityException, and answers a redirect to one without a type, so the plugins
@@ -22,7 +22,11 @@ class BlogPageLocator
     /**
      * url_rewrite entity types of the blog pages that have no entity.
      */
-    public const PAGE_TYPES = [UrlRewriteBuilder::ENTITY_TYPE_INDEX, UrlRewriteBuilder::ENTITY_TYPE_SEARCH];
+    public const PAGE_TYPES = [
+        UrlRewriteBuilder::ENTITY_TYPE_INDEX,
+        UrlRewriteBuilder::ENTITY_TYPE_SEARCH,
+        UrlRewriteBuilder::ENTITY_TYPE_ARCHIVE,
+    ];
 
     public function __construct(
         private readonly UrlFinderInterface $urlFinder,
@@ -59,7 +63,7 @@ class BlogPageLocator
     }
 
     /**
-     * Before the first permalink rebuild the standard router serves these two paths directly.
+     * Before the first permalink rebuild the standard router serves these paths directly.
      * Only fall back on a core miss, and never take over a path owned by another rewrite.
      *
      * @return array{string, string}|null entity type and relative URL
@@ -71,6 +75,7 @@ class BlogPageLocator
         $type = match ($path) {
             Permalink::ROUTE => UrlRewriteBuilder::ENTITY_TYPE_INDEX,
             Permalink::ROUTE . '/' . Permalink::SEGMENT_SEARCH => UrlRewriteBuilder::ENTITY_TYPE_SEARCH,
+            Permalink::ROUTE . '/' . Permalink::SEGMENT_ARCHIVE => UrlRewriteBuilder::ENTITY_TYPE_ARCHIVE,
             default => null,
         };
         if ($type === null || $this->findRewrite($path) !== null) {

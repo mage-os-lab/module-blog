@@ -362,6 +362,25 @@ final class PermalinkSegmentTest extends TestCase
     }
 
     #[Test]
+    public function the_archive_segment_is_refused_where_a_post_already_holds_its_path(): void
+    {
+        $this->held = [['archive', 'archief', 2]];
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('blog archive page would move to on store view "Store 2"');
+
+        $this->model('archive', 'archief')->beforeSave();
+    }
+
+    #[Test]
+    public function no_segment_can_take_the_archive_segment(): void
+    {
+        $this->expectException(LocalizedException::class);
+
+        $this->model('tag', 'archive')->beforeSave();
+    }
+
+    #[Test]
     public function the_search_segment_is_refused_where_a_post_already_holds_its_path(): void
     {
         // A post "lezen" serves <route>/lezen on store 2, where the search page would move to.
@@ -456,6 +475,7 @@ final class PermalinkSegmentTest extends TestCase
         );
         $usage->method('storesHoldingRoute')->willReturnCallback($holding('route'));
         $usage->method('storesHoldingSearchPath')->willReturnCallback($holding('search'));
+        $usage->method('storesHoldingArchivePath')->willReturnCallback($holding('archive'));
 
         $areaList = $this->createStub(AreaList::class);
         $areaList->method('getCodeByFrontName')->willReturnCallback(

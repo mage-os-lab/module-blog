@@ -34,11 +34,13 @@ class Options implements OptionSourceInterface
             ->getList($criteria)
             ->getItems();
 
+        $ids = array_map(static fn (CategoryInterface $cat): int => (int) $cat->getCategoryId(), $categories);
         /** @var array<int, CategoryInterface[]> $byParent */
         $byParent = [];
         foreach ($categories as $cat) {
-            $parentId = $cat->getParentId() === null ? 0 : (int) $cat->getParentId();
-            $byParent[$parentId][] = $cat;
+            $parentId = (int) $cat->getParentId();
+            // A category can be chosen also when its parent is inactive: it moves up to the first level.
+            $byParent[\in_array($parentId, $ids, true) ? $parentId : 0][] = $cat;
         }
 
         $tree = [];

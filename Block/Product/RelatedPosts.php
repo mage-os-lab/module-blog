@@ -6,7 +6,8 @@ namespace MageOS\Blog\Block\Product;
 
 use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\View\Element\Template;
-use MageOS\Blog\Model\Post;
+use MageOS\Blog\Block\BlogCacheIdentities;
+use MageOS\Blog\Model\Post\ProductPageCache;
 use MageOS\Blog\ViewModel\Product\RelatedPosts as RelatedPostsViewModel;
 
 /**
@@ -20,6 +21,8 @@ use MageOS\Blog\ViewModel\Product\RelatedPosts as RelatedPostsViewModel;
  */
 class RelatedPosts extends Template implements IdentityInterface
 {
+    use BlogCacheIdentities;
+
     /**
      * Drive the tab label from configuration.
      *
@@ -43,24 +46,25 @@ class RelatedPosts extends Template implements IdentityInterface
     }
 
     /**
-     * Cache tags for the posts actually rendered.
+     * Cache tags for the product and the posts actually rendered.
      *
-     * Returns [] when nothing rendered — correct, not a fallback: the block
-     * emitted no blog content, so the page depends on no blog entity.
+     * The product tag is there without any post too: the first post linked to
+     * the product has to clear the page. With the feature off there is none.
      *
      * @return string[]
      */
     public function getIdentities(): array
     {
         $viewModel = $this->getRelatedPostsViewModel();
-        if ($viewModel === null) {
+        $productId = $viewModel?->getProductId();
+        if ($viewModel === null || $productId === null) {
             return [];
         }
 
-        return array_map(
-            static fn (int $postId): string => Post::CACHE_TAG . '_' . $postId,
-            $viewModel->getPostIds()
-        );
+        return [
+            ProductPageCache::CACHE_TAG . '_' . $productId,
+            ...$this->postIdentities($viewModel->getPosts()),
+        ];
     }
 
     private function getRelatedPostsViewModel(): ?RelatedPostsViewModel

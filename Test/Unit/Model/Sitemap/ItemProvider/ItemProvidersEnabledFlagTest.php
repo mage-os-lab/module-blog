@@ -7,10 +7,12 @@ namespace MageOS\Blog\Test\Unit\Model\Sitemap\ItemProvider;
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Sitemap\Model\ItemProvider\ItemProviderInterface;
 use Magento\Sitemap\Model\SitemapItemInterfaceFactory;
+use MageOS\Blog\Api\AuthorRepositoryInterface;
 use MageOS\Blog\Api\CategoryRepositoryInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\Sitemap\ItemProvider\Author;
 use MageOS\Blog\Model\Sitemap\ItemProvider\Category;
 use MageOS\Blog\Model\Sitemap\ItemProvider\Post;
 use MageOS\Blog\Model\Sitemap\ItemProvider\Tag;
@@ -47,6 +49,7 @@ final class ItemProvidersEnabledFlagTest extends TestCase
             'posts'      => [Post::class, PostRepositoryInterface::class],
             'categories' => [Category::class, CategoryRepositoryInterface::class],
             'tags'       => [Tag::class, TagRepositoryInterface::class],
+            'authors'    => [Author::class, AuthorRepositoryInterface::class],
         ];
     }
 

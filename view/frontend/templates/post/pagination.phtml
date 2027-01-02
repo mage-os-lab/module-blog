@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+use MageOS\Blog\ViewModel\Post\PaginationInterface;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var PaginationInterface $viewModel */
+$viewModel = $block->getData('view_model');
+$totalPages = $viewModel->getTotalPages();
+if ($totalPages <= 1) {
+    return;
+}
+$current = $viewModel->getCurrentPage();
+?>
+<nav class="mageos-blog-pagination" aria-label="<?= $escaper->escapeHtmlAttr(__('Pagination')); ?>">
+    <?php if ($current > 1): ?>
+        <a rel="prev" href="<?= $escaper->escapeUrl($viewModel->getPageUrl($current - 1)); ?>">
+            <?= $escaper->escapeHtml(__('← Previous')); ?>
+        </a>
+    <?php endif; ?>
+    <?php for ($page = 1; $page <= $totalPages; $page++): ?>
+        <?php if ($page === $current): ?>
+            <span class="mageos-blog-pagination__current" aria-current="page"><?= (int) $page; ?></span>
+        <?php else: ?>
+            <a href="<?= $escaper->escapeUrl($viewModel->getPageUrl($page)); ?>"><?= (int) $page; ?></a>
+        <?php endif; ?>
+    <?php endfor; ?>
+    <?php if ($current < $totalPages): ?>
+        <a rel="next" href="<?= $escaper->escapeUrl($viewModel->getPageUrl($current + 1)); ?>">
+            <?= $escaper->escapeHtml(__('Next →')); ?>
+        </a>
+    <?php endif; ?>
+</nav>

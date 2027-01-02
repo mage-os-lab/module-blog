@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Magento_Backend::store/switcher.phtml with the version of the post in each store view
+ *
+ * @var \MageOS\Blog\Block\Adminhtml\Post\StoreSwitcher $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+$versions = $block->getViewModel();
+$selectedId = $versions->getStoreId();
+?>
+<div class="store-switcher store-view mageos-blog-store-switcher">
+    <span class="store-switcher-label"><?= $escaper->escapeHtml(__('Scope:')) ?></span>
+    <div class="actions dropdown closable">
+        <input type="hidden"
+               name="store_switcher"
+               id="store_switcher"
+               data-role="store-view-id"
+               data-param="<?= $escaper->escapeHtmlAttr($block->getStoreVarName()) ?>"
+               value="<?= $selectedId > 0 ? $selectedId : '' ?>"/>
+        <?= /* @noEscape */ $secureRenderer->renderEventListenerAsTag(
+            'onchange',
+            'switchScope(this);',
+            '#store_switcher'
+        ) ?>
+        <button type="button"
+                class="admin__action-dropdown"
+                data-mage-init='{"dropdown":{}}'
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                id="store-change-button">
+            <?= $escaper->escapeHtml($versions->getSelectionLabel()) ?>
+        </button>
+        <ul class="dropdown-menu" data-role="stores-list">
+            <?php foreach ($block->getWebsites() as $website): ?>
+                <li class="store-switcher-website disabled">
+                    <span><?= $escaper->escapeHtml($website->getName()) ?></span>
+                </li>
+                <?php foreach ($website->getGroups() as $group): ?>
+                    <li class="store-switcher-store disabled">
+                        <span><?= $escaper->escapeHtml($group->getName()) ?></span>
+                    </li>
+                    <?php foreach ($block->getStores($group) as $store): ?>
+                        <?php $storeId = (int) $store->getId(); ?>
+                        <li class="store-switcher-store-view<?= $storeId === $selectedId ? ' disabled current' : '' ?>">
+                            <?php if ($storeId === $selectedId): ?>
+                                <span><?= $escaper->escapeHtml($store->getName()) ?></span>
+                            <?php else: ?>
+                                <a data-role="store-view-id" data-value="<?= $storeId ?>" href="#"><?=
+                                    $escaper->escapeHtml($store->getName()) ?></a>
+                            <?php endif; ?>
+                            <small class="mageos-blog-version-state mageos-blog-version-<?=
+                                $escaper->escapeHtmlAttr($versions->getState($storeId)) ?>"><?=
+                                $escaper->escapeHtml($versions->getStateLabel($storeId)) ?></small>
+                        </li>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+</div>
+<script type="text/x-magento-init">
+    {
+        "*": {
+            "Magento_Backend/js/store-switcher": {
+                "useConfirm": <?= (int) $block->getData('use_confirm') ?>,
+                "isUsingIframe": 0,
+                "switchUrl": "<?= $escaper->escapeUrl($block->getSwitchUrl()) ?>",
+                "storeId": <?= $selectedId ?>
+            }
+        }
+    }
+</script>

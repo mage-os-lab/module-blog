@@ -9,6 +9,7 @@ use MageOS\Blog\Api\Data\AuthorInterface;
 use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\Data\TagInterface;
+use MageOS\Blog\Model\Config;
 use MageOS\Blog\Model\Url\Permalink;
 
 /**
@@ -25,6 +26,7 @@ class TrailBuilder
     public function __construct(
         private readonly UrlInterface $urlBuilder,
         private readonly Permalink $permalink,
+        private readonly Config $config,
     ) {
     }
 
@@ -86,6 +88,24 @@ class TrailBuilder
     }
 
     /**
+     * @param string $month name of the month, empty on the overview of all months
+     *
+     * @return array<string, Crumb>
+     */
+    public function forArchive(string $month = ''): array
+    {
+        $title = (string) __('Archive');
+        if ($month === '') {
+            return $this->root(true) + ['blog_archive' => $this->crumb($title)];
+        }
+
+        return $this->root(true) + [
+            'blog_archive' => $this->crumb($title, $this->url($this->permalink->getArchivePath())),
+            'blog_archive_month' => $this->crumb($month),
+        ];
+    }
+
+    /**
      * Home, then Blog. Blog links everywhere except on the index itself.
      *
      * @return array<string, Crumb>
@@ -99,7 +119,7 @@ class TrailBuilder
                 (string) __('Go to Home Page')
             ),
             'blog' => $this->crumb(
-                (string) __('Blog'),
+                $this->config->getIndexTitle(),
                 $linkBlog ? $this->url($this->permalink->getIndexPath()) : null
             ),
         ];

@@ -41,8 +41,9 @@ use MageOS\Blog\Model\Url\UrlRewriteBuilder;
  * name of another storefront module or of another area (the admin, REST, SOAP, GraphQL), nor a path
  * the web server serves itself.
  *
- * The route and the search segment each give a page its own request path: the blog home at <route>,
- * the search page at <route>/<search>, next to the post URL keys. Either is refused on a store view
+ * The route and the search and archive segments each give a page its own request path: the blog home
+ * at <route>, the search page at <route>/<search> and the archive page at <route>/<archive>, next to
+ * the post URL keys. Each is refused on a store view
  * where another rewrite already holds that path, as the page could not be written there while the
  * links already point to it.
  */
@@ -58,6 +59,7 @@ class PermalinkSegment extends Value
      */
     private const PATHS = [
         Permalink::SEGMENT_SEARCH => Config::XML_PATH_PERMALINK_SEARCH,
+        Permalink::SEGMENT_ARCHIVE => Config::XML_PATH_PERMALINK_ARCHIVE,
         Permalink::SEGMENT_CATEGORY => Config::XML_PATH_PERMALINK_CATEGORY,
         Permalink::SEGMENT_TAG => Config::XML_PATH_PERMALINK_TAG,
         Permalink::SEGMENT_AUTHOR => Config::XML_PATH_PERMALINK_AUTHOR,
@@ -68,6 +70,7 @@ class PermalinkSegment extends Value
      */
     private const ENTITY_TYPES = [
         Permalink::SEGMENT_SEARCH => UrlRewriteBuilder::ENTITY_TYPE_SEARCH,
+        Permalink::SEGMENT_ARCHIVE => UrlRewriteBuilder::ENTITY_TYPE_ARCHIVE,
         Permalink::SEGMENT_CATEGORY => UrlRewriteBuilder::ENTITY_TYPE_CATEGORY,
         Permalink::SEGMENT_TAG => UrlRewriteBuilder::ENTITY_TYPE_TAG,
         Permalink::SEGMENT_AUTHOR => UrlRewriteBuilder::ENTITY_TYPE_AUTHOR,
@@ -134,6 +137,13 @@ class PermalinkSegment extends Value
                 $value,
                 fn (array $storeIds): array => $this->segmentUsage->storesHoldingSearchPath($value, $storeIds),
                 'blog search page'
+            );
+        }
+        if ($this->getField() === Permalink::SEGMENT_ARCHIVE) {
+            $this->assertPathIsFree(
+                $value,
+                fn (array $storeIds): array => $this->segmentUsage->storesHoldingArchivePath($value, $storeIds),
+                'blog archive page'
             );
         }
 

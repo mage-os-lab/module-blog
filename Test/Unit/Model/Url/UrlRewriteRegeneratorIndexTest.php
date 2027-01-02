@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 require_once __DIR__ . '/../../Plugin/Repository/UrlRewriteFactoryStub.php';
 
 /**
- * Rewrites of the blog home and search pages, which the front name also serves without one.
+ * Rewrites of the blog home, search and archive pages, which the front name also serves without one.
  */
 final class UrlRewriteRegeneratorIndexTest extends TestCase
 {
@@ -38,7 +38,7 @@ final class UrlRewriteRegeneratorIndexTest extends TestCase
     }
 
     #[Test]
-    public function every_store_gets_its_home_and_search_page_routed_to_the_full_route(): void
+    public function every_store_gets_its_blog_pages_routed_to_the_full_route(): void
     {
         $this->regenerate(PermalinkFixture::create());
 
@@ -46,8 +46,10 @@ final class UrlRewriteRegeneratorIndexTest extends TestCase
             [
                 '1|blog|blog/index/index|0',
                 '1|blog/search|blog/search/index|0',
+                '1|blog/archive|blog/archive/index|0',
                 '2|blog|blog/index/index|0',
                 '2|blog/search|blog/search/index|0',
+                '2|blog/archive|blog/archive/index|0',
             ],
             $this->rows()
         );
@@ -62,8 +64,11 @@ final class UrlRewriteRegeneratorIndexTest extends TestCase
             [
                 '1|blog|blog/index/index|0',
                 '1|blog/search|blog/search/index|0',
+                '1|blog/archive|blog/archive/index|0',
                 '2|blog|nieuws|301',
                 '2|blog/search|nieuws/zoeken|301',
+                '2|blog/archive|nieuws/archief|301',
+                '2|nieuws/archief|blog/archive/index|0',
                 '2|nieuws|blog/index/index|0',
                 '2|nieuws/zoeken|blog/search/index|0',
             ],
@@ -129,7 +134,7 @@ final class UrlRewriteRegeneratorIndexTest extends TestCase
     {
         $result = $this->regenerator($this->dutchStore())->regenerate(UrlRewriteRegenerator::TYPE_INDEX, true);
 
-        self::assertSame(['rewrites' => 4, 'redirects' => 2, 'errors' => []], $result);
+        self::assertSame(['rewrites' => 6, 'redirects' => 3, 'errors' => []], $result);
         self::assertSame([], $this->storage->rows);
     }
 
@@ -139,6 +144,7 @@ final class UrlRewriteRegeneratorIndexTest extends TestCase
             2 => [
                 Config::XML_PATH_PERMALINK_ROUTE => 'nieuws',
                 Config::XML_PATH_PERMALINK_SEARCH => 'zoeken',
+                Config::XML_PATH_PERMALINK_ARCHIVE => 'archief',
             ],
         ]);
     }

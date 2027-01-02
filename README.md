@@ -41,15 +41,75 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 | Path | Purpose |
 | --- | --- |
 | `mageos_blog/general/enabled` | Master kill switch. Router and cron both short-circuit when off. |
+| `mageos_blog/general/show_in_menu` | Blog link and categories in the main menu, off by default. See [Main menu](#main-menu). |
+| `mageos_blog/index/{title,intro,meta_title,meta_description}` | Heading, intro text and meta tags of the blog home, per store view. The title also names the blog in breadcrumbs and the RSS feed. |
 | `mageos_blog/post/posts_per_page` | Listing pagination size. |
 | `mageos_blog/post/default_robots` | Fallback `meta robots` value for posts that don't override it. |
-| `mageos_blog/seo/og_default_type` | Default `og:type`. Usually `article`. |
+| `mageos_blog/seo/og_default_type` | Default `og:type`, one of the [global types](https://ogp.me/#types). Usually `article`. |
 | `mageos_blog/seo/json_ld_enabled` | Emit `Article` JSON-LD on post detail pages. |
 | `mageos_blog/seo/twitter_site` | Twitter handle used for `twitter:site`. |
-| `mageos_blog/permalink/{route,search,category,tag,author}` | Blog route and the URL segments of the search, category, tag and author pages, per store view. See [Storefront URLs](#storefront-urls). |
-| `mageos_blog/sidebar/*` | Per-widget toggles for search, recent posts, category list, tag cloud, archive. |
-| `mageos_blog/sitemap/{post,category,tag}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
-| `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`. |
+| `mageos_blog/permalink/{route,search,archive,category,tag,author}` | Blog route and the URL segments of the search, archive, category, tag and author pages, per store view. See [Storefront URLs](#storefront-urls). |
+| `mageos_blog/sidebar/*` | Switch and position of each sidebar widget, and the number of recent posts. See [Sidebar](#sidebar). |
+| `mageos_blog/sitemap/{post,category,tag,author,index}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
+| `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`, with the posts of the store view. |
+
+## Publishing for a limited time
+
+Set an **Unpublish Date** in the post form, and cron changes the post to **Archived** at that time. It leaves the lists, the sitemap and the feed, and its URL gives a 404. The date has to be after the publish date. Publishing an archived post again clears a past date. REST and GraphQL expose the field as `unpublish_date`, in UTC.
+
+## Duplicating a post
+
+**Duplicate** in the post form or in the grid opens a copy as a draft, with its own URL key. It keeps the texts, images, categories, tags, related items and store views. Dates, views, translations and **Featured** are not copied.
+
+## Changing many posts at once
+
+Select posts in the grid and use **Actions** to publish or unpublish them, add them to a category, remove them from one or change their author. Adding a category keeps the others.
+
+## Main menu
+
+Switch on **Stores → Configuration → Blog → Blog → General → Show in Main Menu** to add a **Blog** link to the main menu. It is off by default and can differ per store view. The blog categories with **Include in Menu** come below it, nested like in the admin and sorted by position. A category whose parent is not in the menu moves up to the first level.
+
+It works on Luma, and on Hyvä with the companion package. Hyvä's standard menu shows one level below **Blog**.
+
+## Sidebar
+
+Every blog page has a sidebar with a search box, the recent posts, the categories, a tag cloud and the archive. Switch each one off or move it under **Stores → Configuration → Blog → Blog → Sidebar**. With all of them off there is no sidebar. On small screens it comes below the content.
+
+- **Categories** lists the ones with **Include in Sidebar**, with the number of posts.
+- **Tag cloud** shows the 30 most used tags. Tags without posts are left out.
+- **Archive** links the 12 newest months with posts. `/blog/archive` lists all of them.
+
+To add a block of your own, put it into `mageos_blog.sidebar` in `blog_default.xml` and give it a `sort_order` argument.
+
+## Featured posts
+
+Switch on **Featured** in the post form, or edit the column in the post grid. Featured posts come first on the blog home and on their category pages, newest first, with a "Featured" label. Tag, author and search pages keep their order. GraphQL and REST expose the field as `is_featured`.
+
+## Previewing a post
+
+**Preview** in the post form opens the last saved version on the storefront, whatever its status. With several store views, the arrow next to the button lists them. **Save and Continue Edit** saves without leaving the form, here and in the category, tag and author forms.
+
+The link is signed and works for one hour, for anyone who has it, so it can be sent to a colleague for review. The page is never cached, tells search engines not to index it and does not count views. Rotating the encryption key ends all links at once.
+
+## Translations
+
+To give a store view its own post, open a post and choose the store view at the top of the form. The list shows what each store view uses: its own version, a shared post or nothing.
+
+- **Create version** copies the post as a draft for that store view. The storefront keeps the shared post until you publish the draft.
+- **Link existing post** is for translations you already have. **Stores > Translations** in the form does the same for several posts at once.
+
+The link works in both directions. Then:
+
+- the pages of all of them get `hreflang` tags, with `x-default` for the default store view
+- Magento's language switcher opens the translation instead of the home page
+
+A store view shows one post of the group. When a translation is published, its store view is taken off the shared post, and the old URL redirects to the translation. "All Store Views" then becomes a list of the other store views, so a store view you add later has to be selected. Unpublished translations are left out until they are published. When store views share a locale, the `hreflang` tag points to the first one, starting with the default store view. REST exposes the field as `translation_ids`.
+
+To print the tags with another module, remove the block `mageos_blog.post.hreflang`.
+
+## Authors
+
+A post can have no author. Inactive authors can't be picked, but a post keeps the one it has. The Twitter, LinkedIn and website fields of an author take a full `https://` address; the form, REST and GraphQL refuse anything else. Values saved before this check stay until they are changed.
 
 ## Compatibility
 
@@ -78,8 +138,9 @@ By default:
 - Author: `/blog/author/{slug}`
 - RSS: `/blog/rss`
 - Search: `/blog/search?q=...`
+- Archive: `/blog/archive`, one month: `/blog/archive?month=2026-12`
 
-The route (`blog`) and the `search`, `category`, `tag` and `author` segments are configurable per store view under **Stores → Configuration → Blog → Blog → Permalinks**, e.g. `/nieuws/categorie/{url-key}` on a Dutch store. Saving a new value in the admin rebuilds the URL rewrites of the affected pages and 301-redirects the old URLs. On a store with its own route, `/blog` and `/blog/search` redirect to the configured paths. The RSS feed stays at `/blog/rss`. `bin/magento config:set` triggers the same rebuild. A value imported with `app:config:import` (from `config.php`) does not: run `bin/magento mageos:blog:url-rewrite:regenerate` after the import. Configured segments are reserved: no post, category, tag or author can take one as its URL key.
+The route (`blog`) and the `search`, `archive`, `category`, `tag` and `author` segments are configurable per store view under **Stores → Configuration → Blog → Blog → Permalinks**, e.g. `/nieuws/categorie/{url-key}` on a Dutch store. Saving a new value in the admin rebuilds the URL rewrites of the affected pages and 301-redirects the old URLs. On a store with its own route, `/blog`, `/blog/search` and `/blog/archive` redirect to the configured paths. The RSS feed stays at `/blog/rss`. `bin/magento config:set` triggers the same rebuild. A value imported with `app:config:import` (from `config.php`) does not: run `bin/magento mageos:blog:url-rewrite:regenerate` after the import. Configured segments are reserved: no post, category, tag or author can take one as its URL key. A post that already has the URL key `archive` keeps its URL: change the key or the archive segment to reach the archive page.
 
 Two page types can never share a segment on a store view. The check covers every store view below the scope you save, including store views that set another segment themselves. A segment is also refused on a store view where pages of another type are still served under it. To swap two segments, save them one at a time through a temporary value: `tag` → `tmp`, then `category` → `tag`, then `tag` → `category`. The redirects left on the old segment give way to the pages that move onto it.
 
@@ -104,7 +165,7 @@ The 2.0 schema uses opaque, type-prefixed `id: ID!` values for posts, categories
 }
 ```
 
-`route(url: "/blog/my-post")` resolves a post, category, tag, author, blog home page or search page. Redirects include the destination and its `redirect_code`. Hidden and unknown URLs return `null`.
+`route(url: "/blog/my-post")` resolves a post, category, tag, author, blog home page, search page or archive page. Redirects include the destination and its `redirect_code`. Hidden and unknown URLs return `null`.
 
 Admin tokens can create, update and delete all four entity types. Each mutation requires the corresponding Blog ACL permission. See the [schema](etc/schema.graphqls) for the complete list of operations and input fields.
 
@@ -144,7 +205,7 @@ vendor/bin/php-cs-fixer fix --dry-run --diff --allow-risky=yes
 XDEBUG_MODE=coverage vendor/bin/infection --threads=4
 ```
 
-Integration tests live under `Test/Integration/` and run in CI against a live Magento install via `graycoreio/github-actions-magento2`.
+Integration tests live under `Test/Integration/` and run in CI against a live Magento install via `graycoreio/github-actions-magento2`. The Playwright tests in [`Test/e2e/`](Test/e2e/README.md) run there on Luma, and on your own shop with any theme.
 
 ## Contributing
 

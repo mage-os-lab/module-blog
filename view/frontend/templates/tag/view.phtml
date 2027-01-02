@@ -37,5 +37,10 @@ $description = $viewModel->getDescription();
                     ->toHtml(); ?>
             <?php endforeach; ?>
         </div>
+        <?= $block->getLayout()
+            ->createBlock(\Magento\Framework\View\Element\Template::class)
+            ->setTemplate('MageOS_Blog::post/pagination.phtml')
+            ->setData('view_model', $viewModel)
+            ->toHtml(); ?>
     <?php endif; ?>
 </div>

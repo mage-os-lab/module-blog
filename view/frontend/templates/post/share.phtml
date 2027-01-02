@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+use MageOS\Blog\ViewModel\Post\Detail as PostDetail;
+use MageOS\Blog\ViewModel\Post\SocialShare;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var PostDetail $viewModel */
+$viewModel = $block->getData('view_model');
+/** @var SocialShare $socialShare */
+$socialShare = $block->getData('social_share');
+$links = $socialShare->getLinks($viewModel->getTitle(), $viewModel->getCanonicalUrl());
+if ($links === []) {
+    return;
+}
+?>
+<div class="mageos-blog-share">
+    <span class="mageos-blog-share__label"><?= $escaper->escapeHtml(__('Share:')); ?></span>
+    <?php foreach ($links as $link): ?>
+        <a href="<?= $escaper->escapeUrl($link['url']); ?>"
+           <?php if ($link['key'] !== 'email'): ?>target="_blank" rel="noopener noreferrer"<?php endif; ?>>
+            <?= $escaper->escapeHtml(__($link['label'])); ?>
+        </a>
+    <?php endforeach; ?>
+</div>

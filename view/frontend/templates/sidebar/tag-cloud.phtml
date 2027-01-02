@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \MageOS\Blog\Block\Sidebar\Widget $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var \MageOS\Blog\ViewModel\Sidebar\TagCloud $viewModel */
+$viewModel = $block->getData('view_model');
+$tags = $viewModel->getTags();
+if ($tags === []) {
+    return;
+}
+?>
+<section class="mageos-blog-sidebar__widget">
+    <h2 class="mageos-blog-sidebar__title"><?= $escaper->escapeHtml(__('Tags')); ?></h2>
+    <ul class="mageos-blog-sidebar__tags">
+        <?php foreach ($tags as $tag): ?>
+            <li>
+                <a class="mageos-blog-sidebar__tag mageos-blog-sidebar__tag--<?= (int) $tag['size']; ?>"
+                   href="<?= $escaper->escapeUrl($tag['url']); ?>"
+                   title="<?= $escaper->escapeHtmlAttr(__('Posts: %1', $tag['count'])); ?>">
+                    <?= $escaper->escapeHtml($tag['title']); ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</section>

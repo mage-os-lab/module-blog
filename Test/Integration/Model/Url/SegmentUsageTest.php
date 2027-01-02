@@ -64,6 +64,15 @@ final class SegmentUsageTest extends TestCase
         self::assertSame([1], $this->usage()->storesHoldingSearchPath('lezen', [1]));
     }
 
+    public function test_a_served_post_holds_the_archive_path_but_the_archive_itself_does_not(): void
+    {
+        $second = $this->secondStoreId();
+        $this->insertRow(UrlRewriteBuilder::ENTITY_TYPE_POST, 'blog/archief', 1);
+        $this->insertRow(UrlRewriteBuilder::ENTITY_TYPE_ARCHIVE, 'blog/archief', $second);
+
+        self::assertSame([1], $this->usage()->storesHoldingArchivePath('archief', [1, $second]));
+    }
+
     public function test_only_the_exact_search_path_counts(): void
     {
         $this->insertRow(UrlRewriteBuilder::ENTITY_TYPE_TAG, 'blog/lezen/some-tag', 1);

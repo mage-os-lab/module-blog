@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!--
+    Settings of the shop the CI installs (setup:performance:generate-fixtures): the blog and its menu entry are off by default.
+    Keep at least two <config> entries: with a single one the command reads its fields as a list and fails.
+-->
+<config>
+    <profile>
+        <configs>
+            <config>
+                <path>mageos_blog/general/enabled</path>
+                <scope>default</scope>
+                <scopeId>0</scopeId>
+                <value>1</value>
+            </config>
+            <config>
+                <path>mageos_blog/general/show_in_menu</path>
+                <scope>default</scope>
+                <scopeId>0</scopeId>
+                <value>1</value>
+            </config>
+            <config>
+                <path>admin/captcha/enable</path>
+                <scope>default</scope>
+                <scopeId>0</scopeId>
+                <value>0</value>
+            </config>
+        </configs>
+    </profile>
+</config>

@@ -18,6 +18,7 @@ final class PermalinkTest extends TestCase
 
         self::assertSame('blog', $permalink->getIndexPath());
         self::assertSame('blog/search', $permalink->getSearchPath());
+        self::assertSame('blog/archive', $permalink->getArchivePath());
         self::assertSame('blog/hello-world', $permalink->getPostPath('hello-world'));
         self::assertSame('blog/category/news', $permalink->getCategoryPath('news'));
         self::assertSame('blog/tag/magento', $permalink->getTagPath('magento'));
@@ -85,8 +86,8 @@ final class PermalinkTest extends TestCase
     {
         $permalink = PermalinkFixture::create([], [2 => [Config::XML_PATH_PERMALINK_AUTHOR => 'auteur']]);
 
-        self::assertSame(['search', 'category', 'tag', 'author'], $permalink->getSegments(1));
-        self::assertSame(['search', 'category', 'tag', 'auteur'], $permalink->getSegments(2));
+        self::assertSame(['search', 'archive', 'category', 'tag', 'author'], $permalink->getSegments(1));
+        self::assertSame(['search', 'archive', 'category', 'tag', 'auteur'], $permalink->getSegments(2));
     }
     #[Test]
     public function the_route_and_the_search_segment_are_read_per_store_view(): void
@@ -119,6 +120,6 @@ final class PermalinkTest extends TestCase
     {
         $permalink = PermalinkFixture::create([Config::XML_PATH_PERMALINK_SEARCH => 'zoeken']);
 
-        self::assertSame(['zoeken', 'category', 'tag', 'author'], $permalink->getSegments());
+        self::assertSame(['zoeken', 'archive', 'category', 'tag', 'author'], $permalink->getSegments());
     }
 }

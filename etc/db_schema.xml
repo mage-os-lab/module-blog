@@ -12,6 +12,9 @@
         <column xsi:type="varchar" name="featured_image_alt" nullable="true" length="255"/>
         <column xsi:type="int" name="author_id" nullable="true" unsigned="true"/>
         <column xsi:type="timestamp" name="publish_date" nullable="true"/>
+        <column xsi:type="datetime" name="unpublish_date" nullable="true"
+                comment="In UTC. Not a timestamp, which ends in 2038"/>
+        <column xsi:type="smallint" name="is_featured" nullable="false" default="0" unsigned="true"/>
         <column xsi:type="smallint" name="reading_time" nullable="true" unsigned="true"/>
         <column xsi:type="int" name="views_count" nullable="false" default="0" unsigned="true"/>
         <column xsi:type="smallint" name="status" nullable="false" default="0" unsigned="true"
@@ -39,6 +42,9 @@
         </index>
         <index referenceId="MAGEOS_BLOG_POST_PUBLISH_DATE" indexType="btree">
             <column name="publish_date"/>
+        </index>
+        <index referenceId="MAGEOS_BLOG_POST_UNPUBLISH_DATE" indexType="btree">
+            <column name="unpublish_date"/>
         </index>
         <index referenceId="MAGEOS_BLOG_POST_VIEWS_COUNT" indexType="btree">
             <column name="views_count"/>
@@ -258,6 +264,24 @@
                     onDelete="CASCADE"/>
         <constraint xsi:type="foreign" referenceId="MAGEOS_BLOG_POST_RELATED_RELATED_POST_ID"
                     table="mageos_blog_post_related_post" column="related_post_id"
+                    referenceTable="mageos_blog_post" referenceColumn="post_id"
+                    onDelete="CASCADE"/>
+    </table>
+    <table name="mageos_blog_post_translation" resource="default" engine="innodb"
+           comment="MageOS Blog Post Translations">
+        <column xsi:type="int" name="post_id" nullable="false" unsigned="true" comment="Post ID"/>
+        <column xsi:type="int" name="translation_post_id" nullable="false" unsigned="true"
+                comment="Post ID of the translation"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="post_id"/>
+            <column name="translation_post_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="MAGEOS_BLOG_POST_TRANSLATION_POST_ID"
+                    table="mageos_blog_post_translation" column="post_id"
+                    referenceTable="mageos_blog_post" referenceColumn="post_id"
+                    onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="MAGEOS_BLOG_POST_TRANSLATION_TRANSLATION_POST_ID"
+                    table="mageos_blog_post_translation" column="translation_post_id"
                     referenceTable="mageos_blog_post" referenceColumn="post_id"
                     onDelete="CASCADE"/>
     </table>
