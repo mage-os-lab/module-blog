@@ -27,7 +27,7 @@ class Results extends Template implements IdentityInterface
         $viewModel = $this->getData('view_model');
 
         return $viewModel instanceof SearchResults
-            ? $this->postIdentities($viewModel->getItems())
+            ? $this->postListIdentities($viewModel->getItems())
             : [];
     }
 }

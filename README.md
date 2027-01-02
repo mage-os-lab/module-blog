@@ -43,13 +43,51 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 | `mageos_blog/general/enabled` | Master kill switch. Router and cron both short-circuit when off. |
 | `mageos_blog/post/posts_per_page` | Listing pagination size. |
 | `mageos_blog/post/default_robots` | Fallback `meta robots` value for posts that don't override it. |
-| `mageos_blog/seo/og_default_type` | Default `og:type`. Usually `article`. |
+| `mageos_blog/seo/og_default_type` | Default `og:type`, one of the [global types](https://ogp.me/#types). Usually `article`. |
 | `mageos_blog/seo/json_ld_enabled` | Emit `Article` JSON-LD on post detail pages. |
 | `mageos_blog/seo/twitter_site` | Twitter handle used for `twitter:site`. |
 | `mageos_blog/permalink/{route,search,category,tag,author}` | Blog route and the URL segments of the search, category, tag and author pages, per store view. See [Storefront URLs](#storefront-urls). |
 | `mageos_blog/sidebar/*` | Per-widget toggles for search, recent posts, category list, tag cloud, archive. |
-| `mageos_blog/sitemap/{post,category,tag}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
-| `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`. |
+| `mageos_blog/sitemap/{post,category,tag,author,index}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
+| `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`, with the posts of the store view. |
+
+## Publishing for a limited time
+
+Set an **Unpublish Date** in the post form, and cron changes the post to **Archived** at that time. It leaves the lists, the sitemap and the feed, and its URL gives a 404. The date has to be after the publish date. Publishing an archived post again clears a past date. REST and GraphQL expose the field as `unpublish_date`, in UTC.
+
+## Duplicating a post
+
+**Duplicate** in the post form or in the grid opens a copy as a draft, with its own URL key. It keeps the texts, images, categories, tags, related items and store views. Dates, views and translations are not copied.
+
+## Changing many posts at once
+
+Select posts in the grid and use **Actions** to publish or unpublish them, add them to a category, remove them from one or change their author. Adding a category keeps the others.
+
+## Previewing a post
+
+**Preview** in the post form opens the last saved version on the storefront, whatever its status. With several store views, the arrow next to the button lists them. **Save and Continue Edit** saves without leaving the form, here and in the category, tag and author forms.
+
+The link is signed and works for one hour, for anyone who has it, so it can be sent to a colleague for review. The page is never cached, tells search engines not to index it and does not count views. Rotating the encryption key ends all links at once.
+
+## Translations
+
+To give a store view its own post, open a post and choose the store view at the top of the form. The list shows what each store view uses: its own version, a shared post or nothing.
+
+- **Create version** copies the post as a draft for that store view. The storefront keeps the shared post until you publish the draft.
+- **Link existing post** is for translations you already have. **Stores > Translations** in the form does the same for several posts at once.
+
+The link works in both directions. Then:
+
+- the pages of all of them get `hreflang` tags, with `x-default` for the default store view
+- Magento's language switcher opens the translation instead of the home page
+
+A store view shows one post of the group. When a translation is published, its store view is taken off the shared post, and the old URL redirects to the translation. "All Store Views" then becomes a list of the other store views, so a store view you add later has to be selected. Unpublished translations are left out until they are published. When store views share a locale, the `hreflang` tag points to the first one, starting with the default store view. REST exposes the field as `translation_ids`.
+
+To print the tags with another module, remove the block `mageos_blog.post.hreflang`.
+
+## Authors
+
+A post can have no author. Inactive authors can't be picked, but a post keeps the one it has. The Twitter, LinkedIn and website fields of an author take a full `https://` address; the form, REST and GraphQL refuse anything else. Values saved before this check stay until they are changed.
 
 ## Compatibility
 

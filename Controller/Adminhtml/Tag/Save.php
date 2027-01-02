@@ -16,6 +16,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Api\Data\TagInterfaceFactory;
 use MageOS\Blog\Api\TagRepositoryInterface;
+use MageOS\Blog\Ui\DataProvider\RefusedInput;
 
 class Save extends Action implements HttpPostActionInterface
 {
@@ -24,7 +25,8 @@ class Save extends Action implements HttpPostActionInterface
     public function __construct(
         Context $context,
         private readonly TagRepositoryInterface $repository,
-        private readonly TagInterfaceFactory $tagFactory
+        private readonly TagInterfaceFactory $tagFactory,
+        private readonly RefusedInput $refusedInput
     ) {
         parent::__construct($context);
     }
@@ -52,7 +54,7 @@ class Save extends Action implements HttpPostActionInterface
 
             $this->messageManager->addSuccessMessage((string) __('Tag saved.'));
 
-            if ((int) $this->getRequest()->getParam('back')) {
+            if ($this->getRequest()->getParam('back')) {
                 return $result->setPath('*/*/edit', ['tag_id' => (int) $saved->getTagId()]);
             }
             return $result->setPath('*/*/');
@@ -60,11 +62,11 @@ class Save extends Action implements HttpPostActionInterface
             $this->messageManager->addErrorMessage((string) __('This tag no longer exists.'));
         } catch (LocalizedException $e) {
             $this->messageManager->addErrorMessage($e->getMessage());
-            $this->storeSession($data);
+            $this->refusedInput->keep('tag', $tagId, $data);
             return $result->setPath('*/*/edit', ['tag_id' => $tagId]);
         } catch (\Exception $e) {
             $this->messageManager->addExceptionMessage($e, (string) __('Could not save tag: %1', $e->getMessage()));
-            $this->storeSession($data);
+            $this->refusedInput->keep('tag', $tagId, $data);
             return $result->setPath('*/*/edit', ['tag_id' => $tagId]);
         }
 
@@ -123,16 +125,5 @@ class Save extends Action implements HttpPostActionInterface
         )));
 
         return \in_array(0, $ids, true) ? [0] : $ids;
-    }
-
-    /**
-     * @param array<string, mixed> $data
-     */
-    private function storeSession(array $data): void
-    {
-        $session = $this->_session;
-        if (method_exists($session, 'setMageosBlogTagFormData')) {
-            $session->setMageosBlogTagFormData($data);
-        }
     }
 }

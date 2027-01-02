@@ -15,6 +15,7 @@ use MageOS\Blog\Api\Data\CategoryInterface;
 use MageOS\Blog\Api\Data\CategorySearchResultsInterface;
 use MageOS\Blog\Api\Data\CategorySearchResultsInterfaceFactory;
 use MageOS\Blog\Model\Category\Link\StoreLinkManager;
+use MageOS\Blog\Model\Post\LinkValidator;
 use MageOS\Blog\Model\ResourceModel\Category as CategoryResource;
 use MageOS\Blog\Model\ResourceModel\Category\CollectionFactory as CategoryCollectionFactory;
 
@@ -27,6 +28,7 @@ class CategoryRepository implements CategoryRepositoryInterface
         private readonly CategorySearchResultsInterfaceFactory $searchResultsFactory,
         private readonly CollectionProcessorInterface $collectionProcessor,
         private readonly StoreLinkManager $storeLinks,
+        private readonly LinkValidator $linkValidator,
     ) {
     }
 
@@ -36,6 +38,7 @@ class CategoryRepository implements CategoryRepositoryInterface
             throw new CouldNotSaveException(__('Unsupported category entity: %1', $category::class));
         }
 
+        $this->linkValidator->validateCategory($category);
         try {
             $this->resource->save($category);
         } catch (LocalizedException $e) {

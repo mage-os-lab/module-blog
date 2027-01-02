@@ -58,26 +58,32 @@ abstract class AbstractPivotLinkManager
     }
 
     /**
+     * Only changes what is different. Deleting links that are not there locks a gap in the table, and two
+     * posts created at the same moment would then wait for each other until the database cancels one.
+     *
      * @param int[] $rightIds
      */
     public function sync(int $leftId, array $rightIds): void
     {
+        $rightIds = array_unique(array_map('intval', $rightIds));
+        $linkedIds = $this->getLinkedIds($leftId);
         $connection = $this->resource->getConnection();
         $table = $this->resource->getTableName($this->pivotTable());
-        $connection->delete($table, [$this->leftColumn() . ' = ?' => $leftId]);
 
-        $rightIds = array_values(array_unique(array_map('intval', $rightIds)));
-        if ($rightIds === []) {
-            return;
+        $removedIds = array_diff($linkedIds, $rightIds);
+        if ($removedIds !== []) {
+            $connection->delete($table, [
+                $this->leftColumn() . ' = ?' => $leftId,
+                $this->rightColumn() . ' IN (?)' => $removedIds,
+            ]);
         }
 
-        $rows = [];
-        foreach ($rightIds as $rightId) {
-            $rows[] = [
-                $this->leftColumn() => $leftId,
-                $this->rightColumn() => $rightId,
-            ];
+        $addedIds = array_diff($rightIds, $linkedIds);
+        if ($addedIds !== []) {
+            $connection->insertMultiple($table, array_map(
+                fn (int $rightId): array => [$this->leftColumn() => $leftId, $this->rightColumn() => $rightId],
+                array_values($addedIds)
+            ));
         }
-        $connection->insertMultiple($table, $rows);
     }
 }

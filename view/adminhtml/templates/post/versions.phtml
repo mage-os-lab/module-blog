@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * The choices for a store view without its own version of the post
+ *
+ * @var \Magento\Backend\Block\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+use MageOS\Blog\ViewModel\Adminhtml\PostVersions;
+
+/** @var PostVersions $versions */
+$versions = $block->getData('view_model');
+$post = $versions->getPost();
+if ($post === null) {
+    return;
+}
+$storeId = $versions->getStoreId();
+$storeName = $versions->getStoreName($storeId);
+$current = $versions->getVersion($storeId);
+$source = $current ?? $post;
+$candidates = $versions->getLinkCandidates();
+$fields = $block->getBlockHtml('formkey')
+    . '<input type="hidden" name="post_id" value="' . (int) $post->getPostId() . '"/>'
+    . '<input type="hidden" name="store" value="' . $storeId . '"/>';
+?>
+<div class="mageos-blog-versions">
+    <h2><?= $escaper->escapeHtml(
+        $current === null
+            ? __('%1 does not have this post', $storeName)
+            : __('%1 uses the shared post "%2"', $storeName, $current->getTitle())
+    ) ?></h2>
+    <section>
+        <form action="<?= $escaper->escapeUrl($block->getUrl('mageos_blog/post_version/create')) ?>" method="post">
+            <?= /* @noEscape */ $fields ?>
+            <button type="submit" class="action-primary">
+                <span><?= $escaper->escapeHtml(__('Create version for %1', $storeName)) ?></span>
+            </button>
+        </form>
+        <p class="note"><?= $escaper->escapeHtml(
+            $current === null
+                ? __('Copies "%1" as a draft, linked as a translation.', $source->getTitle())
+                : __('Copies "%1" as a draft, linked as a translation. The shared post stays here until you publish the new version, then its URL redirects to it.', $source->getTitle())
+        ) ?></p>
+    </section>
+    <section>
+        <a href="<?= $escaper->escapeUrl(
+            $block->getUrl('mageos_blog/post/edit', ['post_id' => (int) $source->getPostId()])
+        ) ?>" class="action-secondary"><?= $escaper->escapeHtml(__('Edit "%1"', $source->getTitle())) ?></a>
+        <?php if ($current !== null): ?>
+            <p class="note"><?= $escaper->escapeHtml(__('Changes every store view that uses it.')) ?></p>
+        <?php endif; ?>
+    </section>
+    <?php if ($candidates !== []): ?>
+        <section>
+            <form action="<?= $escaper->escapeUrl($block->getUrl('mageos_blog/post_version/link')) ?>" method="post">
+                <?= /* @noEscape */ $fields ?>
+                <select name="target_id"
+                        class="admin__control-select"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Post to link')) ?>">
+                    <?php foreach ($candidates as $candidateId => $title): ?>
+                        <option value="<?= (int) $candidateId ?>"><?= $escaper->escapeHtml($title) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" class="action-secondary">
+                    <span><?= $escaper->escapeHtml(__('Link existing post')) ?></span>
+                </button>
+            </form>
+            <p class="note"><?= $escaper->escapeHtml(
+                __('For a post of %1 that is already the translation of this one.', $storeName)
+            ) ?></p>
+        </section>
+    <?php endif; ?>
+</div>

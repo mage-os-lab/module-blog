@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\ViewModel\Author;
 
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Registry;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -15,12 +17,15 @@ use MageOS\Blog\Controller\Author\View as AuthorViewController;
 use MageOS\Blog\Model\Config;
 use MageOS\Blog\Model\Post\PostsByAssignmentProvider;
 use MageOS\Blog\Model\Url\Permalink;
+use MageOS\Blog\ViewModel\Post\PaginationInterface;
+use MageOS\Blog\ViewModel\Post\PaginationTrait;
 use MageOS\Blog\ViewModel\Post\PostPresenterInterface;
 use MageOS\Blog\ViewModel\Post\PostPresenterTrait;
 
-class Detail implements ArgumentInterface, PostPresenterInterface
+class Detail implements ArgumentInterface, PostPresenterInterface, PaginationInterface
 {
     use PostPresenterTrait;
+    use PaginationTrait;
 
     /**
      * @var PostInterface[]|null
@@ -35,6 +40,8 @@ class Detail implements ArgumentInterface, PostPresenterInterface
         private readonly AuthorRepositoryInterface $authorRepository,
         private readonly Config $config,
         private readonly Permalink $permalink,
+        private readonly TimezoneInterface $localeDate,
+        private readonly RequestInterface $request,
     ) {
     }
 
@@ -65,7 +72,7 @@ class Detail implements ArgumentInterface, PostPresenterInterface
         }
 
         return $this->urlBuilder->getBaseUrl(['_type' => UrlInterface::URL_TYPE_MEDIA])
-            . 'mageos_blog/author/' . $author->getAvatar();
+            . 'mageos_blog/author/' . ltrim($author->getAvatar(), '/');
     }
 
     public function getEmail(): ?string
@@ -121,7 +128,28 @@ class Detail implements ArgumentInterface, PostPresenterInterface
         return $this->cachedPosts = $this->postsProvider->byAuthor(
             $authorId,
             (int) $this->storeManager->getStore()->getId(),
+            $this->getPageSize(),
+            $this->getCurrentPage(),
         );
+    }
+
+    private function countPosts(): int
+    {
+        $id = $this->getAuthor()?->getAuthorId();
+
+        return $id === null
+            ? 0
+            : $this->postsProvider->countByAuthor((int) $id, (int) $this->storeManager->getStore()->getId());
+    }
+
+    private function listingPath(): string
+    {
+        return $this->permalink->getAuthorPath((string) $this->getAuthor()?->getSlug());
+    }
+
+    private function request(): RequestInterface
+    {
+        return $this->request;
     }
 
     private function urlBuilder(): UrlInterface
@@ -142,5 +170,10 @@ class Detail implements ArgumentInterface, PostPresenterInterface
     private function permalink(): Permalink
     {
         return $this->permalink;
+    }
+
+    private function localeDate(): TimezoneInterface
+    {
+        return $this->localeDate;
     }
 }

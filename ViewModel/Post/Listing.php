@@ -8,6 +8,7 @@ use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\Api\SortOrder;
 use Magento\Framework\Api\SortOrderBuilder;
 use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -37,6 +38,7 @@ class Listing implements ArgumentInterface, PostPresenterInterface
         private readonly AuthorRepositoryInterface $authorRepository,
         private readonly SortOrderBuilder $sortOrderBuilder,
         private readonly Permalink $permalink,
+        private readonly TimezoneInterface $localeDate,
     ) {
     }
 
@@ -101,6 +103,11 @@ class Listing implements ArgumentInterface, PostPresenterInterface
     private function permalink(): Permalink
     {
         return $this->permalink;
+    }
+
+    private function localeDate(): TimezoneInterface
+    {
+        return $this->localeDate;
     }
 
     /**

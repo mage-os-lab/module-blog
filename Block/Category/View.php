@@ -33,7 +33,7 @@ class View extends Template implements IdentityInterface
 
         return array_values(array_unique(array_merge(
             $this->entityIdentity(Category::CACHE_TAG, $category->getCategoryId()),
-            $this->postIdentities($viewModel->getPosts())
+            $this->postListIdentities($viewModel->getPosts())
         )));
     }
 }

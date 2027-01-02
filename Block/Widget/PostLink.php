@@ -6,14 +6,29 @@ namespace MageOS\Blog\Block\Widget;
 
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\View\Element\Template;
-use Magento\Widget\Block\BlockInterface;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
+use MageOS\Blog\Block\BlogCacheIdentities;
+use MageOS\Blog\Model\BlogPostStatus;
+use MageOS\Blog\Model\Post;
+use MageOS\Blog\Model\StoreVisibility;
 use MageOS\Blog\Model\Url\Permalink;
 
-class PostLink extends Template implements BlockInterface
+class PostLink extends AbstractWidget
 {
+    use BlogCacheIdentities;
+
     protected $_template = 'MageOS_Blog::widget/post-link.phtml';
+
+    /**
+     * The tag is there even when nothing is shown: the page has to change once the post is visible.
+     *
+     * @return string[]
+     */
+    public function getIdentities(): array
+    {
+        return $this->entityIdentity(Post::CACHE_TAG, (int) $this->getData('post_id'));
+    }
 
     /**
      * @param array<string, mixed> $data
@@ -22,6 +37,7 @@ class PostLink extends Template implements BlockInterface
         Template\Context $context,
         private readonly PostRepositoryInterface $repository,
         private readonly Permalink $permalink,
+        private readonly StoreVisibility $storeVisibility,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -34,10 +50,16 @@ class PostLink extends Template implements BlockInterface
             return null;
         }
         try {
-            return $this->repository->getById($postId);
+            $post = $this->repository->getById($postId);
         } catch (NoSuchEntityException) {
             return null;
         }
+        $storeId = (int) $this->_storeManager->getStore()->getId();
+
+        return $post->getStatus() === BlogPostStatus::Published->value
+            && $this->storeVisibility->isVisible($post->getStoreIds(), $storeId)
+            ? $post
+            : null;
     }
 
     public function getPostUrl(PostInterface $post): string

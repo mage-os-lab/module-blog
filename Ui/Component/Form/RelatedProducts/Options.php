@@ -4,58 +4,97 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Ui\Component\Form\RelatedProducts;
 
-use Magento\Catalog\Api\Data\ProductInterface;
-use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product\Visibility;
-use Magento\Framework\Api\SearchCriteriaBuilder;
+use Magento\Catalog\Model\ResourceModel\Product\Collection;
+use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Data\OptionSourceInterface;
+use Magento\Framework\DB\Helper as DbHelper;
+use MageOS\Blog\Model\Post\Link\RelatedProductLinkManager;
 
 /**
  * Options for the post-edit form's `related_product_ids` picker.
  *
- * Labels as "SKU — Name" so admins can search by either. Caps at 500 — paginated
- * search with an asynchronous ui-select loader is a v1.1 item. Filters to
- * catalog-visible products so you can't link to nonvisible/dummy rows.
+ * The form is loaded with only the products already linked to the post; the rest of
+ * the catalog is found through search(), so its size does not matter.
+ *
+ * Values are strings because the form data holds strings and ui-select compares strictly.
  */
 class Options implements OptionSourceInterface
 {
-    private const HARD_LIMIT = 500;
-
     public function __construct(
-        private readonly ProductRepositoryInterface $productRepository,
-        private readonly SearchCriteriaBuilder $searchCriteriaBuilder,
+        private readonly CollectionFactory $collectionFactory,
+        private readonly RelatedProductLinkManager $productLinks,
+        private readonly RequestInterface $request,
+        private readonly DbHelper $dbHelper,
     ) {
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * @return array<int, array{value: string, label: string, path: string}>
      */
     public function toOptionArray(): array
     {
-        $criteria = $this->searchCriteriaBuilder
-            ->addFilter('visibility', [
+        $postId = (int) $this->request->getParam('post_id');
+        $productIds = $postId > 0 ? $this->productLinks->getLinkedIds($postId) : [];
+        if ($productIds === []) {
+            return [];
+        }
+
+        $collection = $this->collectionFactory->create();
+        $collection->addAttributeToSelect('name')->addIdFilter($productIds);
+
+        return $this->toOptions($collection);
+    }
+
+    /**
+     * @return array{options: array<int, array{value: string, label: string, path: string}>, total: int}
+     */
+    public function search(string $term, int $page, int $limit): array
+    {
+        $collection = $this->collectionFactory->create();
+        $collection->addAttributeToSelect('name')
+            ->addAttributeToFilter('visibility', ['in' => [
                 Visibility::VISIBILITY_IN_CATALOG,
                 Visibility::VISIBILITY_IN_SEARCH,
                 Visibility::VISIBILITY_BOTH,
-            ], 'in')
-            ->setPageSize(self::HARD_LIMIT)
-            ->create();
+            ]])
+            ->setOrder('entity_id', Collection::SORT_ORDER_ASC)
+            ->setPageSize($limit)
+            ->setCurPage($page);
+        if ($term !== '') {
+            $like = ['like' => $this->dbHelper->escapeLikeValue($term, ['position' => 'any'])];
+            $collection->addAttributeToFilter([
+                ['attribute' => 'name'] + $like,
+                ['attribute' => 'sku'] + $like,
+            ]);
+        }
 
-        $products = $this->productRepository->getList($criteria)->getItems();
+        $total = $collection->getSize();
 
+        // A collection answers a page past the end with its last page, which would repeat options.
+        return [
+            'options' => ($page - 1) * $limit >= $total ? [] : $this->toOptions($collection),
+            'total' => $total,
+        ];
+    }
+
+    /**
+     * @return array<int, array{value: string, label: string, path: string}>
+     */
+    private function toOptions(Collection $collection): array
+    {
         $options = [];
-        /** @var ProductInterface $product */
-        foreach ($products as $product) {
-            $id = (int) $product->getId();
-            $sku = (string) $product->getSku();
-            $name = (string) $product->getName();
+        /** @var \Magento\Catalog\Model\Product $product */
+        foreach ($collection as $product) {
             $options[] = [
-                'value' => $id,
-                'label' => $sku !== '' && $name !== ''
-                    ? $sku . ' — ' . $name
-                    : ($name !== '' ? $name : $sku),
+                'value' => (string) $product->getId(),
+                'label' => $product->getSku() . ' — ' . $product->getName(),
+                // ui-select splits `path` on every option it finds by search, and fails without one.
+                'path' => '',
             ];
         }
+
         return $options;
     }
 }

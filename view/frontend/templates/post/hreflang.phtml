@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+use MageOS\Blog\ViewModel\Post\Hreflang;
+
+/** @var Hreflang $viewModel */
+$viewModel = $block->getData('view_model');
+?>
+<?php foreach ($viewModel->getLinks() as $code => $url): ?>
+    <link rel="alternate" hreflang="<?= $escaper->escapeHtmlAttr($code) ?>" href="<?= $escaper->escapeUrl($url) ?>"/>
+<?php endforeach; ?>
