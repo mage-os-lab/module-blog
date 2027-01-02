@@ -15,6 +15,7 @@ use MageOS\Blog\Model\Post\Link\RelatedProductLinkManager;
 use MageOS\Blog\Model\Post\Link\StoreLinkManager;
 use MageOS\Blog\Model\Post\Link\TagLinkManager;
 use MageOS\Blog\Model\ResourceModel\Post\CollectionFactory;
+use MageOS\Blog\Ui\DataProvider\RefusedInput;
 
 class DataProvider extends AbstractDataProvider
 {
@@ -41,6 +42,7 @@ class DataProvider extends AbstractDataProvider
         private readonly RelatedPostLinkManager $relatedPostLinks,
         private readonly RelatedProductLinkManager $relatedProductLinks,
         private readonly IoFile $ioFile,
+        private readonly RefusedInput $refusedInput,
         array $meta = [],
         array $data = [],
     ) {
@@ -58,6 +60,10 @@ class DataProvider extends AbstractDataProvider
         }
 
         $postId = (int) $this->request->getParam('post_id');
+        $typed = $this->refusedInput->take('post', $postId);
+        if ($typed !== null) {
+            return $this->loadedData = [$postId => $this->decorateImages($typed)];
+        }
         if ($postId <= 0) {
             return $this->loadedData;
         }

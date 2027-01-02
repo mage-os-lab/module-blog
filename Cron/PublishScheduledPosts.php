@@ -8,7 +8,7 @@ use Magento\Framework\Api\SearchCriteriaBuilder;
 use MageOS\Blog\Api\PostManagementInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Model\BlogPostStatus;
-use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\EnabledStores;
 use Psr\Log\LoggerInterface;
 
 class PublishScheduledPosts
@@ -17,14 +17,14 @@ class PublishScheduledPosts
         private readonly PostRepositoryInterface $repository,
         private readonly PostManagementInterface $management,
         private readonly SearchCriteriaBuilder $criteriaBuilder,
-        private readonly Config $config,
+        private readonly EnabledStores $enabledStores,
         private readonly LoggerInterface $logger
     ) {
     }
 
     public function execute(): void
     {
-        if (!$this->config->isEnabled()) {
+        if (!$this->enabledStores->hasAny()) {
             return;
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MageOS\Blog\Test\Unit\Block\Product;
 
 use Magento\Framework\View\Element\Template\Context;
+use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Block\Product\RelatedPosts;
 use MageOS\Blog\ViewModel\Product\RelatedPosts as RelatedPostsViewModel;
 use PHPUnit\Framework\Attributes\Test;
@@ -18,27 +19,37 @@ use PHPUnit\Framework\TestCase;
 final class RelatedPostsTest extends TestCase
 {
     #[Test]
-    public function maps_rendered_posts_to_post_cache_tags(): void
+    public function a_product_page_carries_its_own_tag_and_those_of_its_posts(): void
     {
         $viewModel = $this->createStub(RelatedPostsViewModel::class);
-        $viewModel->method('getPostIds')->willReturn([7, 8]);
+        $viewModel->method('getProductId')->willReturn(45);
+        $viewModel->method('getPosts')->willReturn([$this->post(7, 3), $this->post(8, null)]);
 
         $block = $this->block($viewModel);
 
         self::assertSame(
-            ['mageos_blog_post_7', 'mageos_blog_post_8'],
+            ['mageos_blog_product_45', 'mageos_blog_post_7', 'mageos_blog_author_3', 'mageos_blog_post_8'],
             $block->getIdentities()
         );
     }
 
     #[Test]
-    public function has_no_identities_when_nothing_rendered(): void
+    public function a_product_without_posts_still_carries_its_own_tag(): void
     {
         $viewModel = $this->createStub(RelatedPostsViewModel::class);
-        $viewModel->method('getPostIds')->willReturn([]);
+        $viewModel->method('getProductId')->willReturn(45);
+        $viewModel->method('getPosts')->willReturn([]);
 
-        // Correct rather than a fallback: a block that rendered no posts
-        // depends on no post, so the page should not be tagged with any.
+        // The first post linked to the product has to clear this page.
+        self::assertSame(['mageos_blog_product_45'], $this->block($viewModel)->getIdentities());
+    }
+
+    #[Test]
+    public function has_no_identities_when_the_feature_is_off(): void
+    {
+        $viewModel = $this->createStub(RelatedPostsViewModel::class);
+        $viewModel->method('getProductId')->willReturn(null);
+
         self::assertSame([], $this->block($viewModel)->getIdentities());
     }
 
@@ -54,6 +65,15 @@ final class RelatedPostsTest extends TestCase
         // Layout XML could be overridden to inject anything; the block must not
         // fatal on a view model that is not ours.
         self::assertSame([], $this->block(new \stdClass())->getIdentities());
+    }
+
+    private function post(int $id, ?int $authorId): PostInterface
+    {
+        $post = $this->createStub(PostInterface::class);
+        $post->method('getPostId')->willReturn($id);
+        $post->method('getAuthorId')->willReturn($authorId);
+
+        return $post;
     }
 
     private function block(mixed $viewModel): RelatedPosts

@@ -4,54 +4,45 @@ declare(strict_types=1);
 
 namespace MageOS\Blog\Ui\Component\Form\RelatedPosts;
 
-use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\App\RequestInterface;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Data\OptionSourceInterface;
-use MageOS\Blog\Api\Data\PostInterface;
-use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Model\BlogPostStatus;
 
 /**
  * Options for the post-edit form's `related_post_ids` picker. Excludes the
- * currently-edited post so a post can't relate to itself. Caps at 500 —
- * paginated search is v1.1 work.
+ * currently-edited post so a post can't relate to itself.
+ *
+ * Reads id and title only, so the whole list fits without a cap. Values are strings
+ * because the form data holds strings and ui-select compares strictly.
  */
 class Options implements OptionSourceInterface
 {
-    private const HARD_LIMIT = 500;
-
     public function __construct(
-        private readonly PostRepositoryInterface $postRepository,
-        private readonly SearchCriteriaBuilder $searchCriteriaBuilder,
+        private readonly ResourceConnection $resource,
         private readonly RequestInterface $request,
     ) {
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * @return array<int, array{value: string, label: string}>
      */
     public function toOptionArray(): array
     {
-        $criteria = $this->searchCriteriaBuilder
-            ->addFilter(PostInterface::STATUS, BlogPostStatus::Published->value)
-            ->setPageSize(self::HARD_LIMIT)
-            ->create();
+        $connection = $this->resource->getConnection();
+        $titles = $connection->fetchPairs(
+            $connection->select()
+                ->from($this->resource->getTableName('mageos_blog_post'), ['post_id', 'title'])
+                ->where('status = ?', BlogPostStatus::Published->value)
+                ->where('post_id <> ?', (int) $this->request->getParam('post_id'))
+                ->order('post_id DESC')
+        );
 
-        $posts = $this->postRepository->getList($criteria)->getItems();
-
-        $currentId = (int) $this->request->getParam('post_id');
         $options = [];
-        /** @var PostInterface $post */
-        foreach ($posts as $post) {
-            $id = (int) $post->getPostId();
-            if ($id === $currentId) {
-                continue;
-            }
-            $options[] = [
-                'value' => $id,
-                'label' => (string) $post->getTitle(),
-            ];
+        foreach ($titles as $postId => $title) {
+            $options[] = ['value' => (string) $postId, 'label' => (string) $title];
         }
+
         return $options;
     }
 }

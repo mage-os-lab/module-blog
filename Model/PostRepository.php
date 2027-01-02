@@ -19,6 +19,8 @@ use MageOS\Blog\Model\Post\Link\RelatedPostLinkManager;
 use MageOS\Blog\Model\Post\Link\RelatedProductLinkManager;
 use MageOS\Blog\Model\Post\Link\StoreLinkManager;
 use MageOS\Blog\Model\Post\Link\TagLinkManager;
+use MageOS\Blog\Model\Post\LinkValidator;
+use MageOS\Blog\Model\Post\ProductPageCache;
 use MageOS\Blog\Model\ResourceModel\Post as PostResource;
 use MageOS\Blog\Model\ResourceModel\Post\CollectionFactory as PostCollectionFactory;
 
@@ -35,6 +37,8 @@ class PostRepository implements PostRepositoryInterface
         private readonly TagLinkManager $tagLinks,
         private readonly RelatedPostLinkManager $relatedPostLinks,
         private readonly RelatedProductLinkManager $relatedProductLinks,
+        private readonly LinkValidator $linkValidator,
+        private readonly ProductPageCache $productPageCache,
     ) {
     }
 
@@ -44,6 +48,8 @@ class PostRepository implements PostRepositoryInterface
             throw new CouldNotSaveException(__('Unsupported post entity: %1', $post::class));
         }
 
+        $this->linkValidator->validate($post);
+        $changesStorefront = $post->changesStorefront();
         try {
             $this->resource->save($post);
         } catch (LocalizedException $e) {
@@ -58,7 +64,14 @@ class PostRepository implements PostRepositoryInterface
         $this->categoryLinks->sync($postId, $post->getCategoryIds());
         $this->tagLinks->sync($postId, $post->getTagIds());
         $this->relatedPostLinks->sync($postId, $post->getRelatedPostIds());
+        $previousProductIds = $this->relatedProductLinks->getLinkedIds($postId);
         $this->relatedProductLinks->sync($postId, $post->getRelatedProductIds());
+        if ($changesStorefront) {
+            // After the links are stored, or a page could be cached again with the old ones.
+            $this->productPageCache->clean(
+                array_values(array_unique([...$previousProductIds, ...$post->getRelatedProductIds()]))
+            );
+        }
 
         return $this->getById($postId);
     }

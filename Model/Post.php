@@ -14,6 +14,9 @@ class Post extends AbstractExtensibleModel implements PostInterface, IdentityInt
 {
     public const CACHE_TAG = 'mageos_blog_post';
 
+    /** Carried by every page that lists posts, so a post that is not listed yet can clear it. */
+    public const LIST_CACHE_TAG = 'mageos_blog_post_list';
+
     protected $_eventPrefix = 'mageos_blog_post';
     protected $_eventObject = 'post';
 
@@ -24,7 +27,23 @@ class Post extends AbstractExtensibleModel implements PostInterface, IdentityInt
 
     public function getIdentities(): array
     {
-        return [self::CACHE_TAG . '_' . $this->getId()];
+        $identities = [self::CACHE_TAG . '_' . $this->getId()];
+
+        if ($this->changesStorefront()) {
+            $identities[] = self::LIST_CACHE_TAG;
+        }
+
+        return $identities;
+    }
+
+    /**
+     * Saving a draft changes no page; publishing, editing and unpublishing do.
+     */
+    public function changesStorefront(): bool
+    {
+        $statuses = [$this->getStatus(), (int) $this->getOrigData(self::STATUS)];
+
+        return \in_array(BlogPostStatus::Published->value, $statuses, true);
     }
 
     public function getPostId(): ?int

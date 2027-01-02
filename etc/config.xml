@@ -53,6 +53,16 @@
                     <frequency>weekly</frequency>
                     <priority>0.3</priority>
                 </tag>
+                <author>
+                    <enabled>1</enabled>
+                    <frequency>weekly</frequency>
+                    <priority>0.3</priority>
+                </author>
+                <index>
+                    <enabled>1</enabled>
+                    <frequency>daily</frequency>
+                    <priority>0.5</priority>
+                </index>
             </sitemap>
             <social>
                 <networks>facebook,x,linkedin,reddit,email</networks>

@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+use MageOS\Blog\ViewModel\Post\Detail as PostDetail;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var PostDetail $viewModel */
+$viewModel = $block->getData('view_model');
+$postId = (int) $viewModel->getPost()?->getPostId();
+if ($postId <= 0) {
+    return;
+}
+/* Read by js/post-views.js. The page itself is cached, so the view is counted by a separate request. */
+?>
+<span hidden
+      data-mageos-blog-view-url="<?= $escaper->escapeUrl($block->getUrl('blog/post/incrementviews')); ?>"
+      data-post-id="<?= (int) $postId; ?>"></span>

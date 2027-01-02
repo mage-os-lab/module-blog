@@ -7,6 +7,7 @@ namespace MageOS\Blog\Test\Unit\Model;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Store\Model\ScopeInterface;
 use MageOS\Blog\Model\Config;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -149,6 +150,49 @@ final class ConfigTest extends TestCase
         $config = new Config($scopeConfig);
 
         self::assertSame(['facebook', 'linkedin'], $config->getSocialNetworks());
+    }
+
+    #[Test]
+    public function a_social_network_saved_twice_counts_once(): void
+    {
+        $scopeConfig = $this->createStub(ScopeConfigInterface::class);
+        $scopeConfig->method('getValue')->willReturn('x, facebook,x');
+
+        self::assertSame(['x', 'facebook'], (new Config($scopeConfig))->getSocialNetworks());
+    }
+
+    #[Test]
+    #[DataProvider('sitemapValues')]
+    public function a_wrong_sitemap_value_is_not_set(string $field, ?string $stored, string $expected): void
+    {
+        $scopeConfig = $this->createStub(ScopeConfigInterface::class);
+        $scopeConfig->method('getValue')->willReturnCallback(
+            static fn (string $path): ?string => $path === 'mageos_blog/sitemap/tag/' . $field ? $stored : null
+        );
+        $config = new Config($scopeConfig);
+
+        self::assertSame($expected, $field === 'priority'
+            ? $config->getSitemapEntityPriority('tag')
+            : $config->getSitemapEntityFrequency('tag'));
+    }
+
+    /**
+     * @return array<string, array{string, ?string, string}>
+     */
+    public static function sitemapValues(): array
+    {
+        return [
+            'priority' => ['priority', '0.3', '0.3'],
+            'highest priority' => ['priority', '1', '1'],
+            'priority zero survives a fallback with ?:' => ['priority', '0', '0.0'],
+            'priority too high' => ['priority', '1.1', ''],
+            'priority below zero' => ['priority', '-0.1', ''],
+            'priority is no number' => ['priority', 'high', ''],
+            'priority not set' => ['priority', null, ''],
+            'frequency' => ['frequency', 'monthly', 'monthly'],
+            'unknown frequency' => ['frequency', 'sometimes', ''],
+            'frequency not set' => ['frequency', null, ''],
+        ];
     }
 
     #[Test]

@@ -15,7 +15,7 @@ $post = $block->getData('post');
 
 $postUrl = $viewModel->getPostUrl($post);
 $heroUrl = $viewModel->getFeaturedImageUrl($post);
-$heroAlt = (string) ($post->getFeaturedImageAlt() ?: $post->getTitle());
+$heroAlt = trim((string) $post->getFeaturedImageAlt()) ?: (string) $post->getTitle();
 $excerpt = (string) $post->getShortContent();
 $publishDate = $viewModel->getFormattedPublishDate($post);
 $readingTime = $post->getReadingTime();

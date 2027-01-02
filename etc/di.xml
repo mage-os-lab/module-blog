@@ -169,6 +169,8 @@
                 <item name="mageos_blog_posts" xsi:type="object">MageOS\Blog\Model\Sitemap\ItemProvider\Post</item>
                 <item name="mageos_blog_categories" xsi:type="object">MageOS\Blog\Model\Sitemap\ItemProvider\Category</item>
                 <item name="mageos_blog_tags" xsi:type="object">MageOS\Blog\Model\Sitemap\ItemProvider\Tag</item>
+                <item name="mageos_blog_authors" xsi:type="object">MageOS\Blog\Model\Sitemap\ItemProvider\Author</item>
+                <item name="mageos_blog_index" xsi:type="object">MageOS\Blog\Model\Sitemap\ItemProvider\BlogIndex</item>
             </argument>
         </arguments>
     </type>
@@ -243,6 +245,38 @@
                 <item name="blog_tag" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
                 <item name="blog_author" xsi:type="object">MageOS\Blog\Model\Resolver\UrlResolver\BlogEntityDataProvider</item>
             </argument>
+        </arguments>
+    </type>
+
+    <!-- Everything that writes the rewrites of an entity skips the ones that did not change. -->
+    <type name="MageOS\Blog\Plugin\Repository\Post\UrlRewritePlugin">
+        <arguments>
+            <argument name="urlPersist" xsi:type="object">MageOS\Blog\Model\Url\ChangedRewritePersister</argument>
+        </arguments>
+    </type>
+    <type name="MageOS\Blog\Plugin\Repository\Category\UrlRewritePlugin">
+        <arguments>
+            <argument name="urlPersist" xsi:type="object">MageOS\Blog\Model\Url\ChangedRewritePersister</argument>
+        </arguments>
+    </type>
+    <type name="MageOS\Blog\Plugin\Repository\Tag\UrlRewritePlugin">
+        <arguments>
+            <argument name="urlPersist" xsi:type="object">MageOS\Blog\Model\Url\ChangedRewritePersister</argument>
+        </arguments>
+    </type>
+    <type name="MageOS\Blog\Plugin\Repository\Author\UrlRewritePlugin">
+        <arguments>
+            <argument name="urlPersist" xsi:type="object">MageOS\Blog\Model\Url\ChangedRewritePersister</argument>
+        </arguments>
+    </type>
+    <type name="MageOS\Blog\Model\Url\RewriteHandover">
+        <arguments>
+            <argument name="urlPersist" xsi:type="object">MageOS\Blog\Model\Url\ChangedRewritePersister</argument>
+        </arguments>
+    </type>
+    <type name="MageOS\Blog\Model\Url\UrlRewriteRegenerator">
+        <arguments>
+            <argument name="urlPersist" xsi:type="object">MageOS\Blog\Model\Url\ChangedRewritePersister</argument>
         </arguments>
     </type>
 </config>

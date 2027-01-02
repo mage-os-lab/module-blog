@@ -43,13 +43,17 @@ All settings live under **Stores → Configuration → Blog → Blog**.
 | `mageos_blog/general/enabled` | Master kill switch. Router and cron both short-circuit when off. |
 | `mageos_blog/post/posts_per_page` | Listing pagination size. |
 | `mageos_blog/post/default_robots` | Fallback `meta robots` value for posts that don't override it. |
-| `mageos_blog/seo/og_default_type` | Default `og:type`. Usually `article`. |
+| `mageos_blog/seo/og_default_type` | Default `og:type`, one of the [global types](https://ogp.me/#types). Usually `article`. |
 | `mageos_blog/seo/json_ld_enabled` | Emit `Article` JSON-LD on post detail pages. |
 | `mageos_blog/seo/twitter_site` | Twitter handle used for `twitter:site`. |
 | `mageos_blog/permalink/{route,search,category,tag,author}` | Blog route and the URL segments of the search, category, tag and author pages, per store view. See [Storefront URLs](#storefront-urls). |
 | `mageos_blog/sidebar/*` | Per-widget toggles for search, recent posts, category list, tag cloud, archive. |
-| `mageos_blog/sitemap/{post,category,tag}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
-| `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`. |
+| `mageos_blog/sitemap/{post,category,tag,author,index}/*` | Per-entity sitemap enable + `changefreq` + `priority`. |
+| `mageos_blog/rss/enabled`, `mageos_blog/rss/limit` | RSS feed at `/blog/rss`, with the posts of the store view. |
+
+## Authors
+
+A post can have no author. Inactive authors can't be picked, but a post keeps the one it has. The Twitter, LinkedIn and website fields of an author take a full `https://` address; the form, REST and GraphQL refuse anything else. Values saved before this check stay until they are changed.
 
 ## Compatibility
 

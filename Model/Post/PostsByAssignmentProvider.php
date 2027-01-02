@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MageOS\Blog\Model\Post;
 
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Select;
+use Magento\Framework\DB\Sql\Expression;
 use Magento\Framework\Exception\NoSuchEntityException;
 use MageOS\Blog\Api\Data\PostInterface;
 use MageOS\Blog\Api\PostRepositoryInterface;
@@ -26,7 +28,7 @@ class PostsByAssignmentProvider
     /**
      * @return PostInterface[]
      */
-    public function byCategory(int $categoryId, int $storeId, int $limit = 50): array
+    public function byCategory(int $categoryId, int $storeId, int $limit = 50, int $page = 1): array
     {
         return $this->load(
             'mageos_blog_post_category',
@@ -34,13 +36,14 @@ class PostsByAssignmentProvider
             $categoryId,
             $storeId,
             $limit,
+            $page,
         );
     }
 
     /**
      * @return PostInterface[]
      */
-    public function byTag(int $tagId, int $storeId, int $limit = 50): array
+    public function byTag(int $tagId, int $storeId, int $limit = 50, int $page = 1): array
     {
         return $this->load(
             'mageos_blog_post_tag',
@@ -48,6 +51,7 @@ class PostsByAssignmentProvider
             $tagId,
             $storeId,
             $limit,
+            $page,
         );
     }
 
@@ -75,27 +79,24 @@ class PostsByAssignmentProvider
     /**
      * @return PostInterface[]
      */
-    public function byAuthor(int $authorId, int $storeId, int $limit = 50): array
+    public function byAuthor(int $authorId, int $storeId, int $limit = 50, int $page = 1): array
     {
-        $connection = $this->resource->getConnection();
-        $postTable = $this->resource->getTableName('mageos_blog_post');
-        $storeTable = $this->resource->getTableName('mageos_blog_post_store');
+        return $this->fetchPage($this->authorSelect($authorId, $storeId), $limit, $page);
+    }
 
-        $select = $connection->select()
-            ->from(['p' => $postTable], ['post_id'])
-            ->joinLeft(
-                ['s' => $storeTable],
-                's.post_id = p.post_id',
-                [],
-            )
-            ->where('p.author_id = ?', $authorId)
-            ->where('p.status = ?', BlogPostStatus::Published->value)
-            ->where('s.store_id IN (?) OR s.store_id IS NULL', [$storeId, 0])
-            ->group('p.post_id')
-            ->order('p.publish_date DESC')
-            ->limit($limit);
+    public function countByCategory(int $categoryId, int $storeId): int
+    {
+        return $this->count($this->pivotSelect('mageos_blog_post_category', 'category_id', $categoryId, $storeId));
+    }
 
-        return $this->hydrate($connection->fetchCol($select));
+    public function countByTag(int $tagId, int $storeId): int
+    {
+        return $this->count($this->pivotSelect('mageos_blog_post_tag', 'tag_id', $tagId, $storeId));
+    }
+
+    public function countByAuthor(int $authorId, int $storeId): int
+    {
+        return $this->count($this->authorSelect($authorId, $storeId));
     }
 
     /**
@@ -107,31 +108,59 @@ class PostsByAssignmentProvider
         int $id,
         int $storeId,
         int $limit,
+        int $page = 1,
     ): array {
-        $connection = $this->resource->getConnection();
-        $postTable = $this->resource->getTableName('mageos_blog_post');
-        $storeTable = $this->resource->getTableName('mageos_blog_post_store');
+        return $this->fetchPage($this->pivotSelect($pivotTable, $idColumn, $id, $storeId), $limit, $page);
+    }
 
-        $select = $connection->select()
-            ->from(['pv' => $this->resource->getTableName($pivotTable)], [])
+    private function pivotSelect(string $pivotTable, string $idColumn, int $id, int $storeId): Select
+    {
+        return $this->publishedSelect($storeId)
             ->joinInner(
-                ['p' => $postTable],
-                'p.post_id = pv.post_id',
-                ['post_id'],
+                ['pv' => $this->resource->getTableName($pivotTable)],
+                'pv.post_id = p.post_id',
+                [],
             )
+            ->where('pv.' . $idColumn . ' = ?', $id);
+    }
+
+    private function authorSelect(int $authorId, int $storeId): Select
+    {
+        return $this->publishedSelect($storeId)->where('p.author_id = ?', $authorId);
+    }
+
+    private function publishedSelect(int $storeId): Select
+    {
+        return $this->resource->getConnection()->select()
+            ->distinct()
+            ->from(['p' => $this->resource->getTableName('mageos_blog_post')], ['post_id', 'publish_date'])
             ->joinLeft(
-                ['s' => $storeTable],
+                ['s' => $this->resource->getTableName('mageos_blog_post_store')],
                 's.post_id = p.post_id',
                 [],
             )
-            ->where('pv.' . $idColumn . ' = ?', $id)
             ->where('p.status = ?', BlogPostStatus::Published->value)
-            ->where('s.store_id IN (?) OR s.store_id IS NULL', [$storeId, 0])
-            ->group('p.post_id')
-            ->order('p.publish_date DESC')
-            ->limit($limit);
+            ->where('s.store_id IN (?) OR s.store_id IS NULL', [$storeId, 0]);
+    }
 
-        return $this->hydrate($connection->fetchCol($select));
+    /**
+     * @return PostInterface[]
+     */
+    private function fetchPage(Select $select, int $limit, int $page): array
+    {
+        // post_id settles equal dates, so no post repeats or goes missing between pages.
+        $select->order(['p.publish_date DESC', 'p.post_id DESC'])->limitPage(max(1, $page), $limit);
+
+        return $this->hydrate($this->resource->getConnection()->fetchCol($select));
+    }
+
+    private function count(Select $select): int
+    {
+        $connection = $this->resource->getConnection();
+
+        return (int) $connection->fetchOne(
+            $connection->select()->from(['posts' => $select], [new Expression('COUNT(*)')])
+        );
     }
 
     /**

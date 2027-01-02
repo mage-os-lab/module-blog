@@ -16,7 +16,6 @@ if ($author === null) {
 $posts = $viewModel->getPosts();
 $avatarUrl = $viewModel->getAvatarUrl();
 $bio = $viewModel->getBio();
-$email = $viewModel->getEmail();
 $twitter = $viewModel->getTwitter();
 $linkedin = $viewModel->getLinkedin();
 $website = $viewModel->getWebsite();
@@ -32,11 +31,8 @@ $website = $viewModel->getWebsite();
         <?php if ($bio !== null && $bio !== ''): ?>
             <div class="mageos-blog-context__description"><?= /** @noEscape */ $bio; ?></div>
         <?php endif; ?>
-        <?php if ($email !== null || $twitter !== null || $linkedin !== null || $website !== null): ?>
+        <?php if ($twitter !== null || $linkedin !== null || $website !== null): ?>
             <div class="mageos-blog-share">
-                <?php if ($email !== null && $email !== ''): ?>
-                    <a href="mailto:<?= $escaper->escapeUrl($email); ?>"><?= $escaper->escapeHtml(__('Email')); ?></a>
-                <?php endif; ?>
                 <?php if ($twitter !== null && $twitter !== ''): ?>
                     <a href="<?= $escaper->escapeUrl($twitter); ?>" rel="noopener noreferrer" target="_blank">
                         <?= $escaper->escapeHtml(__('Twitter')); ?>
@@ -69,5 +65,10 @@ $website = $viewModel->getWebsite();
                     ->toHtml(); ?>
             <?php endforeach; ?>
         </div>
+        <?= $block->getLayout()
+            ->createBlock(\Magento\Framework\View\Element\Template::class)
+            ->setTemplate('MageOS_Blog::post/pagination.phtml')
+            ->setData('view_model', $viewModel)
+            ->toHtml(); ?>
     <?php endif; ?>
 </div>
