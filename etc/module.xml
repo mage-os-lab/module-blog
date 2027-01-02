@@ -8,6 +8,7 @@
             <module name="Magento_Catalog"/>
             <module name="Magento_Search"/>
             <module name="Magento_Sitemap"/>
+            <module name="Magento_Theme"/>
             <module name="Magento_Widget"/>
             <module name="Magento_Webapi"/>
             <module name="Magento_GraphQl"/>

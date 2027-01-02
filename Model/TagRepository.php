@@ -14,6 +14,7 @@ use MageOS\Blog\Api\Data\TagInterface;
 use MageOS\Blog\Api\Data\TagSearchResultsInterface;
 use MageOS\Blog\Api\Data\TagSearchResultsInterfaceFactory;
 use MageOS\Blog\Api\TagRepositoryInterface;
+use MageOS\Blog\Model\Post\LinkValidator;
 use MageOS\Blog\Model\ResourceModel\Tag as TagResource;
 use MageOS\Blog\Model\ResourceModel\Tag\CollectionFactory as TagCollectionFactory;
 use MageOS\Blog\Model\Tag\Link\StoreLinkManager;
@@ -27,6 +28,7 @@ class TagRepository implements TagRepositoryInterface
         private readonly TagSearchResultsInterfaceFactory $searchResultsFactory,
         private readonly CollectionProcessorInterface $collectionProcessor,
         private readonly StoreLinkManager $storeLinks,
+        private readonly LinkValidator $linkValidator,
     ) {
     }
 
@@ -36,6 +38,7 @@ class TagRepository implements TagRepositoryInterface
             throw new CouldNotSaveException(__('Unsupported tag entity: %1', $tag::class));
         }
 
+        $this->linkValidator->validateTag($tag);
         try {
             $this->resource->save($tag);
         } catch (LocalizedException $e) {

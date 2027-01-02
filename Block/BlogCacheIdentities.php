@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MageOS\Blog\Block;
 
 use MageOS\Blog\Api\Data\PostInterface;
+use MageOS\Blog\Model\Author;
 use MageOS\Blog\Model\Post;
 
 /**
@@ -19,7 +20,7 @@ use MageOS\Blog\Model\Post;
 trait BlogCacheIdentities
 {
     /**
-     * Cache tags for a set of posts.
+     * Cache tags for a set of posts and their authors, whose names are shown with them.
      *
      * An empty list yields no tags, which is correct rather than a fallback:
      * a block that rendered no posts depends on no post.
@@ -34,11 +35,29 @@ trait BlogCacheIdentities
         foreach ($posts as $post) {
             $postId = (int) $post->getPostId();
             if ($postId > 0) {
-                $identities[] = Post::CACHE_TAG . '_' . $postId;
+                array_push(
+                    $identities,
+                    Post::CACHE_TAG . '_' . $postId,
+                    ...$this->entityIdentity(Author::CACHE_TAG, $post->getAuthorId())
+                );
             }
         }
 
-        return $identities;
+        return array_values(array_unique($identities));
+    }
+
+    /**
+     * Cache tags for a list of posts that changes when another post is published.
+     *
+     * The list tag is there even when the list is empty: the first post has to clear it.
+     *
+     * @param PostInterface[] $posts
+     *
+     * @return string[]
+     */
+    private function postListIdentities(array $posts): array
+    {
+        return [Post::LIST_CACHE_TAG, ...$this->postIdentities($posts)];
     }
 
     /**

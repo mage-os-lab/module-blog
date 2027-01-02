@@ -41,7 +41,7 @@
         <bookmark name="bookmarks"/>
         <columnsControls name="columns_controls"/>
         <filters name="listing_filters"/>
-        <massaction name="listing_massaction">
+        <massaction name="listing_massaction" component="Magento_Ui/js/grid/tree-massactions">
             <action name="delete">
                 <settings>
                     <confirm>
@@ -65,6 +65,27 @@
                     <url path="mageos_blog/post/massDisable"/>
                     <type>disable</type>
                     <label translate="true">Unpublish</label>
+                </settings>
+            </action>
+            <action name="add_category">
+                <settings>
+                    <type>add_category</type>
+                    <label translate="true">Add to Category</label>
+                    <actions class="MageOS\Blog\Ui\Component\MassAction\AddCategoryOptions"/>
+                </settings>
+            </action>
+            <action name="remove_category">
+                <settings>
+                    <type>remove_category</type>
+                    <label translate="true">Remove from Category</label>
+                    <actions class="MageOS\Blog\Ui\Component\MassAction\RemoveCategoryOptions"/>
+                </settings>
+            </action>
+            <action name="change_author">
+                <settings>
+                    <type>change_author</type>
+                    <label translate="true">Change Author</label>
+                    <actions class="MageOS\Blog\Ui\Component\MassAction\AuthorOptions"/>
                 </settings>
             </action>
         </massaction>
@@ -141,6 +162,25 @@
                 <filter>dateRange</filter>
                 <dataType>date</dataType>
                 <label translate="true">Publish Date</label>
+            </settings>
+        </column>
+        <column name="unpublish_date" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <label translate="true">Unpublish Date</label>
+                <visible>false</visible>
+            </settings>
+        </column>
+        <column name="is_featured" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <options class="Magento\Config\Model\Config\Source\Yesno"/>
+                <dataType>select</dataType>
+                <filter>select</filter>
+                <editor>
+                    <editorType>select</editorType>
+                </editor>
+                <label translate="true">Featured</label>
             </settings>
         </column>
         <column name="author_id" class="MageOS\Blog\Ui\Component\Listing\Column\AuthorName">

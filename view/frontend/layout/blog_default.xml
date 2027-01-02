@@ -21,5 +21,61 @@
         <referenceContainer name="content">
             <block class="MageOS\Blog\Block\Breadcrumbs" name="mageos_blog.breadcrumbs"/>
         </referenceContainer>
+        <!--
+            Next to the content, not in Magento's own sidebar: that one brings the
+            compare and wishlist blocks along. The order comes from the settings.
+        -->
+        <referenceContainer name="columns">
+            <block class="MageOS\Blog\Block\Sidebar\Container"
+                   name="mageos_blog.sidebar"
+                   template="MageOS_Blog::sidebar/container.phtml"
+                   after="main">
+                <block class="MageOS\Blog\Block\Sidebar\Widget"
+                       name="mageos_blog.sidebar.search"
+                       as="search"
+                       template="MageOS_Blog::sidebar/search.phtml"
+                       ifconfig="mageos_blog/sidebar/search_enabled">
+                    <arguments>
+                        <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Sidebar\SearchBox</argument>
+                    </arguments>
+                </block>
+                <block class="MageOS\Blog\Block\Sidebar\Widget"
+                       name="mageos_blog.sidebar.recent_posts"
+                       as="recent_posts"
+                       template="MageOS_Blog::sidebar/recent-posts.phtml"
+                       ifconfig="mageos_blog/sidebar/recent_posts_enabled">
+                    <arguments>
+                        <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Sidebar\RecentPosts</argument>
+                    </arguments>
+                </block>
+                <block class="MageOS\Blog\Block\Sidebar\Widget"
+                       name="mageos_blog.sidebar.category_list"
+                       as="category_list"
+                       template="MageOS_Blog::sidebar/category-list.phtml"
+                       ifconfig="mageos_blog/sidebar/category_list_enabled">
+                    <arguments>
+                        <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Sidebar\CategoryList</argument>
+                    </arguments>
+                </block>
+                <block class="MageOS\Blog\Block\Sidebar\Widget"
+                       name="mageos_blog.sidebar.tag_cloud"
+                       as="tag_cloud"
+                       template="MageOS_Blog::sidebar/tag-cloud.phtml"
+                       ifconfig="mageos_blog/sidebar/tag_cloud_enabled">
+                    <arguments>
+                        <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Sidebar\TagCloud</argument>
+                    </arguments>
+                </block>
+                <block class="MageOS\Blog\Block\Sidebar\Widget"
+                       name="mageos_blog.sidebar.archive"
+                       as="archive"
+                       template="MageOS_Blog::sidebar/archive.phtml"
+                       ifconfig="mageos_blog/sidebar/archive_enabled">
+                    <arguments>
+                        <argument name="view_model" xsi:type="object">MageOS\Blog\ViewModel\Sidebar\Archive</argument>
+                    </arguments>
+                </block>
+            </block>
+        </referenceContainer>
     </body>
 </page>

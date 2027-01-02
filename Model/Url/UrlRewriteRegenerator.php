@@ -26,7 +26,7 @@ class UrlRewriteRegenerator
     public const TYPE_AUTHOR = 'author';
 
     /**
-     * The blog home and search pages: one row per store each, no entity table behind them.
+     * The blog home, search and archive pages: one row per store each, no entity table behind them.
      */
     public const TYPE_INDEX = 'index';
 
@@ -116,7 +116,7 @@ class UrlRewriteRegenerator
     }
 
     /**
-     * The home and search pages, with a redirect from every path they had before and from the bare
+     * The home, search and archive pages, with a redirect from every path they had before and from the bare
      * front name, which would otherwise keep serving them on a store with a translated route.
      *
      * @return array{rewrites: int, redirects: int, errors: string[]}
@@ -128,6 +128,10 @@ class UrlRewriteRegenerator
             UrlRewriteBuilder::ENTITY_TYPE_SEARCH => [
                 $this->urlRewriteBuilder->buildForSearch(),
                 Permalink::ROUTE . '/' . Permalink::SEGMENT_SEARCH,
+            ],
+            UrlRewriteBuilder::ENTITY_TYPE_ARCHIVE => [
+                $this->urlRewriteBuilder->buildForArchive(),
+                Permalink::ROUTE . '/' . Permalink::SEGMENT_ARCHIVE,
             ],
         ];
         $rewrites = 0;

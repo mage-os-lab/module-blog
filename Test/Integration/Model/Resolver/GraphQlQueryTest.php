@@ -49,6 +49,7 @@ final class GraphQlQueryTest extends TestCase
             {
                 home: route(url: "/blog") { __typename relative_url type redirect_code }
                 search: route(url: "/blog/search?q=coffee") { __typename relative_url type redirect_code }
+                archive: route(url: "/blog/archive?month=2026-12") { __typename relative_url type redirect_code }
                 legacy: urlResolver(url: "/blog/search?q=coffee") { type relative_url redirectCode }
                 unknown: route(url: "/blog/no-such-page") { __typename }
             }
@@ -65,6 +66,10 @@ final class GraphQlQueryTest extends TestCase
         self::assertSame('BLOG_SEARCH', $data['search']['type']);
         self::assertSame('blog/search?q=coffee', $data['search']['relative_url']);
         self::assertSame(0, $data['search']['redirect_code']);
+        self::assertNotNull($data['archive']);
+        self::assertSame('BlogArchivePage', $data['archive']['__typename']);
+        self::assertSame('BLOG_ARCHIVE', $data['archive']['type']);
+        self::assertSame('blog/archive?month=2026-12', $data['archive']['relative_url']);
         self::assertSame($data['search']['type'], $data['legacy']['type']);
         self::assertSame($data['search']['relative_url'], $data['legacy']['relative_url']);
         self::assertSame(0, $data['legacy']['redirectCode']);
@@ -295,6 +300,61 @@ final class GraphQlQueryTest extends TestCase
         self::assertSame(['id' => $postId, 'title' => 'Updated', 'categories' => [['id' => $categoryId]]], $data['updated']);
         self::assertSame([], $data['cleared']['categories']);
         self::assertTrue($data['removed']);
+    }
+
+    public function test_a_mutation_sets_and_clears_the_unpublish_date(): void
+    {
+        $post = $this->post('post', $this->category('some-category'));
+
+        $result = $this->execute(
+            'mutation Limit($id: ID!) {
+                set: updateBlogPost(id: $id, input: {unpublish_date: "2099-01-31 10:00:00"}) { unpublish_date }
+                kept: updateBlogPost(id: $id, input: {title: "Changed"}) { unpublish_date }
+                cleared: updateBlogPost(id: $id, input: {unpublish_date: null}) { unpublish_date }
+                refused: updateBlogPost(id: $id, input: {unpublish_date: "1999-01-31 10:00:00"}) { unpublish_date }
+            }',
+            ['id' => base64_encode('blogpost/' . $post)],
+            true
+        );
+
+        self::assertSame('2099-01-31 10:00:00', $result['data']['set']['unpublish_date']);
+        self::assertSame('2099-01-31 10:00:00', $result['data']['kept']['unpublish_date']);
+        self::assertSame([['refused']], array_column($result['errors'], 'path'));
+        self::assertSame('graphql-input', $result['errors'][0]['extensions']['category']);
+        self::assertNull($result['data']['cleared']['unpublish_date']);
+    }
+
+    public function test_a_mutation_can_feature_a_post(): void
+    {
+        $post = $this->post('post', $this->category('some-category'));
+
+        $result = $this->execute(
+            'mutation Feature($id: ID!) {
+                updateBlogPost(id: $id, input: {is_featured: true}) { is_featured }
+                createBlogPost(input: {title: "Draft"}) { is_featured }
+            }',
+            ['id' => base64_encode('blogpost/' . $post)],
+            true
+        );
+
+        self::assertTrue($result['data']['updateBlogPost']['is_featured']);
+        self::assertFalse($result['data']['createBlogPost']['is_featured']);
+    }
+
+    public function test_posts_can_be_sorted_and_filtered_by_featured(): void
+    {
+        $category = $this->category('some-category');
+        $this->post('new', $category, '2023-01-01');
+        $repository = $this->objectManager->get(PostRepositoryInterface::class);
+        $repository->save($repository->getById($this->post('old', $category, '2021-01-01'))->setIsFeatured(true));
+
+        $data = $this->execute('{
+            sorted: blogPosts(sort: {is_featured: DESC, publish_date: DESC}) { items { url_key } }
+            featured: blogPosts(filter: {is_featured: {eq: "1"}}) { items { url_key } }
+        }')['data'];
+
+        self::assertSame(['old', 'new'], array_column($data['sorted']['items'], 'url_key'));
+        self::assertSame(['old'], array_column($data['featured']['items'], 'url_key'));
     }
 
     public function test_admin_granted_only_post_access_cannot_manage_categories(): void

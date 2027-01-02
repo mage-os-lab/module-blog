@@ -8,6 +8,7 @@ use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\Api\SortOrder;
 use Magento\Framework\Api\SortOrderBuilder;
 use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -37,6 +38,7 @@ class Listing implements ArgumentInterface, PostPresenterInterface
         private readonly AuthorRepositoryInterface $authorRepository,
         private readonly SortOrderBuilder $sortOrderBuilder,
         private readonly Permalink $permalink,
+        private readonly TimezoneInterface $localeDate,
     ) {
     }
 
@@ -46,6 +48,19 @@ class Listing implements ArgumentInterface, PostPresenterInterface
     public function getItems(): array
     {
         return $this->fetchResults()['items'];
+    }
+
+    public function getTitle(): string
+    {
+        return $this->config->getIndexTitle();
+    }
+
+    /**
+     * Admin-authored HTML above the posts. Only on the first page: the next ones continue the list.
+     */
+    public function getIntro(): string
+    {
+        return $this->getCurrentPage() === 1 ? $this->config->getIndexIntro() : '';
     }
 
     public function getTotalCount(): int
@@ -103,6 +118,11 @@ class Listing implements ArgumentInterface, PostPresenterInterface
         return $this->permalink;
     }
 
+    private function localeDate(): TimezoneInterface
+    {
+        return $this->localeDate;
+    }
+
     /**
      * @return array{items: PostInterface[], total: int}
      */
@@ -113,15 +133,16 @@ class Listing implements ArgumentInterface, PostPresenterInterface
         }
 
         $storeId = $this->storeManager->getStore()->getId();
-        $sortOrder = $this->sortOrderBuilder
-            ->setField(PostInterface::PUBLISH_DATE)
-            ->setDirection(SortOrder::SORT_DESC)
-            ->create();
+        // post_id settles equal dates, so no post repeats or goes missing between pages.
+        foreach ([PostInterface::IS_FEATURED, PostInterface::PUBLISH_DATE, PostInterface::POST_ID] as $field) {
+            $this->criteriaBuilder->addSortOrder(
+                $this->sortOrderBuilder->setField($field)->setDirection(SortOrder::SORT_DESC)->create()
+            );
+        }
 
         $criteria = $this->criteriaBuilder
             ->addFilter(PostInterface::STATUS, BlogPostStatus::Published->value)
             ->addFilter(PostInterface::STORE_IDS, [$storeId, 0], 'in')
-            ->addSortOrder($sortOrder)
             ->setPageSize($this->getPageSize())
             ->setCurrentPage($this->getCurrentPage())
             ->create();

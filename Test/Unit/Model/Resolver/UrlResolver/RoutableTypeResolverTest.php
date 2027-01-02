@@ -105,6 +105,7 @@ final class RoutableTypeResolverTest extends TestCase
         return [
             'home page' => ['blog_index', 'BlogIndexPage'],
             'search page' => ['blog_search', 'BlogSearchPage'],
+            'archive page' => ['blog_archive', 'BlogArchivePage'],
         ];
     }
 

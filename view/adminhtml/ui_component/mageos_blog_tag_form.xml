@@ -11,6 +11,7 @@
     <settings>
         <buttons>
             <button name="save" class="MageOS\Blog\Block\Adminhtml\Tag\Edit\SaveButton"/>
+            <button name="save_and_continue" class="MageOS\Blog\Block\Adminhtml\Tag\Edit\SaveAndContinueButton"/>
             <button name="delete" class="MageOS\Blog\Block\Adminhtml\Tag\Edit\DeleteButton"/>
             <button name="back" class="MageOS\Blog\Block\Adminhtml\Tag\Edit\BackButton"/>
         </buttons>

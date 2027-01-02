@@ -6,6 +6,7 @@ namespace MageOS\Blog\Test\Unit\Model;
 
 use Magento\Framework\App\ResourceConnection;
 use MageOS\Blog\Api\PostRepositoryInterface;
+use MageOS\Blog\Model\Post\ReadingTime;
 use MageOS\Blog\Model\PostManagement;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -20,6 +21,7 @@ final class PostManagementTest extends TestCase
         $this->management = new PostManagement(
             $this->createMock(PostRepositoryInterface::class),
             $this->createMock(ResourceConnection::class),
+            new ReadingTime(),
         );
     }
 
@@ -43,6 +45,12 @@ final class PostManagementTest extends TestCase
             '200 words is exactly 1 minute' => [str_repeat('word ', 200), 1],
             '201 words rounds up to 2 minutes' => [str_repeat('word ', 201), 2],
             '600 words rounds up to 3 minutes' => [str_repeat('word ', 600), 3],
+            'accented words count once' => [str_repeat('città ', 200), 1],
+            'Cyrillic words are counted' => [str_repeat('слово ', 201), 2],
+            'styles, scripts and directives are not read' => [
+                '<style>' . str_repeat('a ', 300) . '</style>{{widget type="X" title="' . str_repeat('b ', 300) . '"}}word',
+                1,
+            ],
             'HTML-only content returns 0' => ['<img src="x.jpg" /><br/>', 0],
         ];
     }

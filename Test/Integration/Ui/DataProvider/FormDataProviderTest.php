@@ -13,6 +13,7 @@ use MageOS\Blog\Api\Data\TagInterfaceFactory;
 use MageOS\Blog\Api\PostRepositoryInterface;
 use MageOS\Blog\Api\TagRepositoryInterface;
 use MageOS\Blog\Model\BlogPostStatus;
+use MageOS\Blog\Ui\Component\Form\Translations\Options as TranslationOptions;
 use MageOS\Blog\Ui\DataProvider\Category\Form\DataProvider as CategoryFormProvider;
 use MageOS\Blog\Ui\DataProvider\Post\Form\DataProvider as PostFormProvider;
 use MageOS\Blog\Ui\DataProvider\Tag\Form\DataProvider as TagFormProvider;
@@ -44,6 +45,26 @@ final class FormDataProviderTest extends TestCase
         self::assertArrayHasKey($id, $data);
         self::assertSame('Form Post', $data[$id]['title']);
         self::assertSame(['1'], $data[$id]['store_ids']);
+    }
+
+    public function test_post_form_offers_the_other_posts_as_translations(): void
+    {
+        $repository = Bootstrap::getObjectManager()->get(PostRepositoryInterface::class);
+        $ids = [];
+        foreach (['hello' => [1], 'ciao' => [0]] as $urlKey => $storeIds) {
+            $post = Bootstrap::getObjectManager()->create(PostInterfaceFactory::class)->create();
+            $post->setTitle($urlKey)->setUrlKey($urlKey)->setStoreIds($storeIds)->setTranslationIds($ids);
+            $ids[] = (int) $repository->save($post)->getPostId();
+        }
+        [$first, $second] = $ids;
+
+        $this->request()->setParam('post_id', $second);
+        $data = $this->provider(PostFormProvider::class, 'post_id')->getData();
+        $options = Bootstrap::getObjectManager()->create(TranslationOptions::class)->toOptionArray();
+
+        self::assertSame([(string) $first], $data[$second]['translation_ids']);
+        self::assertContains(['value' => (string) $first, 'label' => 'hello (Default Store View)'], $options);
+        self::assertNotContains((string) $second, array_column($options, 'value'));
     }
 
     public function test_category_form_loads_saved_category(): void

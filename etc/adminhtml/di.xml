@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <virtualType name="MageOS\Blog\Ui\Component\MassAction\AddCategoryOptions"
+                 type="MageOS\Blog\Ui\Component\MassAction\Options">
+        <arguments>
+            <argument name="source" xsi:type="object">MageOS\Blog\Ui\Component\Form\Categories\Options</argument>
+            <argument name="urlPath" xsi:type="string">mageos_blog/post/massAddCategory</argument>
+            <argument name="paramName" xsi:type="string">category_id</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageOS\Blog\Ui\Component\MassAction\RemoveCategoryOptions"
+                 type="MageOS\Blog\Ui\Component\MassAction\Options">
+        <arguments>
+            <argument name="source" xsi:type="object">MageOS\Blog\Ui\Component\Form\Categories\Options</argument>
+            <argument name="urlPath" xsi:type="string">mageos_blog/post/massRemoveCategory</argument>
+            <argument name="paramName" xsi:type="string">category_id</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageOS\Blog\Ui\Component\MassAction\AuthorOptions"
+                 type="MageOS\Blog\Ui\Component\MassAction\Options">
+        <arguments>
+            <argument name="source" xsi:type="object">MageOS\Blog\Ui\Component\Form\Authors\Options</argument>
+            <argument name="urlPath" xsi:type="string">mageos_blog/post/massAuthor</argument>
+            <argument name="paramName" xsi:type="string">author_id</argument>
+        </arguments>
+    </virtualType>
+</config>

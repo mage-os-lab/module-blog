@@ -12,7 +12,7 @@ use MageOS\Blog\Model\Config;
  * The url_rewrite rows, the rendered links, the sitemap, the RSS feed and the breadcrumbs all
  * read their paths from here, so a page cannot be linked under one path and served under another.
  *
- * The route and the search, category, tag and author segments come from
+ * The route and the search, archive, category, tag and author segments come from
  * Stores > Configuration > Blog > Permalinks.
  * A value that is empty or not a valid segment falls back to the default, so a value that got
  * past the backend model (config.php, a direct database edit) cannot produce rewrites the
@@ -28,6 +28,7 @@ class Permalink
 
     public const SEGMENT_ROUTE = 'route';
     public const SEGMENT_SEARCH = 'search';
+    public const SEGMENT_ARCHIVE = 'archive';
     public const SEGMENT_CATEGORY = 'category';
     public const SEGMENT_TAG = 'tag';
     public const SEGMENT_AUTHOR = 'author';
@@ -43,6 +44,7 @@ class Permalink
     private const CONFIG_PATHS = [
         self::SEGMENT_ROUTE => Config::XML_PATH_PERMALINK_ROUTE,
         self::SEGMENT_SEARCH => Config::XML_PATH_PERMALINK_SEARCH,
+        self::SEGMENT_ARCHIVE => Config::XML_PATH_PERMALINK_ARCHIVE,
         self::SEGMENT_CATEGORY => Config::XML_PATH_PERMALINK_CATEGORY,
         self::SEGMENT_TAG => Config::XML_PATH_PERMALINK_TAG,
         self::SEGMENT_AUTHOR => Config::XML_PATH_PERMALINK_AUTHOR,
@@ -54,6 +56,7 @@ class Permalink
     private const DEFAULTS = [
         self::SEGMENT_ROUTE => self::ROUTE,
         self::SEGMENT_SEARCH => 'search',
+        self::SEGMENT_ARCHIVE => 'archive',
         self::SEGMENT_CATEGORY => 'category',
         self::SEGMENT_TAG => 'tag',
         self::SEGMENT_AUTHOR => 'author',
@@ -71,6 +74,11 @@ class Permalink
     public function getSearchPath(?int $storeId = null): string
     {
         return $this->getIndexPath($storeId) . '/' . $this->segment(self::SEGMENT_SEARCH, $storeId);
+    }
+
+    public function getArchivePath(?int $storeId = null): string
+    {
+        return $this->getIndexPath($storeId) . '/' . $this->segment(self::SEGMENT_ARCHIVE, $storeId);
     }
 
     public function getPostPath(string $urlKey, ?int $storeId = null): string
@@ -101,7 +109,7 @@ class Permalink
     public function getSegments(?int $storeId = null): array
     {
         $segments = [];
-        foreach ([self::SEGMENT_SEARCH, self::SEGMENT_CATEGORY, self::SEGMENT_TAG, self::SEGMENT_AUTHOR] as $segment) {
+        foreach (array_diff(array_keys(self::CONFIG_PATHS), [self::SEGMENT_ROUTE]) as $segment) {
             $segments[] = $this->segment($segment, $storeId);
         }
 

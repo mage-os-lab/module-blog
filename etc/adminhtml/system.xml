@@ -21,6 +21,11 @@
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>Set to No for brand-published blogs: author names and links disappear from the storefront pages, and the author pages return 404. Authors stay in the admin. This covers the storefront only: the GraphQL API still returns authors. Flush the cache after changing it, or cached pages keep the old output.</comment>
                 </field>
+                <field id="show_in_menu" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Show in Main Menu</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Adds a "Blog" link to the main menu, with the blog categories that have "Include in Menu" below it. Flush the cache after changing it.</comment>
+                </field>
             </group>
 
             <group id="permalink" translate="label comment" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1">
@@ -35,6 +40,12 @@
                 <field id="search" translate="label comment" type="text" sortOrder="7" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Search Segment</label>
                     <comment>Search page: /&lt;route&gt;/&lt;segment&gt;, e.g. "zoeken".</comment>
+                    <validate>required-entry validate-identifier</validate>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\PermalinkSegment</backend_model>
+                </field>
+                <field id="archive" translate="label comment" type="text" sortOrder="8" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Archive Segment</label>
+                    <comment>Archive page: /&lt;route&gt;/&lt;segment&gt;, e.g. "archief".</comment>
                     <validate>required-entry validate-identifier</validate>
                     <backend_model>MageOS\Blog\Model\Config\Backend\PermalinkSegment</backend_model>
                 </field>
@@ -58,15 +69,36 @@
                 </field>
             </group>
 
+            <group id="index" translate="label" sortOrder="17" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Blog Home</label>
+                <field id="title" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Title</label>
+                    <comment>Heading of the blog home, also used in the breadcrumbs and the RSS feed. Leave empty for "Blog".</comment>
+                </field>
+                <field id="intro" translate="label comment" type="textarea" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Intro Text</label>
+                    <comment>Shown above the posts, on the first page only. HTML is allowed.</comment>
+                </field>
+                <field id="meta_title" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Meta Title</label>
+                    <comment>Title for search engines and the browser tab. Leave empty to use the title.</comment>
+                </field>
+                <field id="meta_description" translate="label" type="textarea" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Meta Description</label>
+                </field>
+            </group>
+
             <group id="post" translate="label" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Post Defaults</label>
                 <field id="posts_per_page" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Posts Per Page (Listings)</label>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\WholeNumber</backend_model>
                     <validate>validate-digits validate-greater-than-zero</validate>
                 </field>
                 <field id="default_robots" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Default Robots</label>
                     <source_model>MageOS\Blog\Model\Config\Source\Robots</source_model>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\KnownOptions</backend_model>
                 </field>
             </group>
 
@@ -78,6 +110,7 @@
                 </field>
                 <field id="search_sort_order" translate="label" type="text" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Search Box — Sort Order</label>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\WholeNumber</backend_model>
                     <validate>validate-digits</validate>
                 </field>
                 <field id="recent_posts_enabled" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
@@ -86,10 +119,12 @@
                 </field>
                 <field id="recent_posts_sort_order" translate="label" type="text" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Recent Posts — Sort Order</label>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\WholeNumber</backend_model>
                     <validate>validate-digits</validate>
                 </field>
                 <field id="recent_posts_count" translate="label" type="text" sortOrder="26" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Recent Posts — Item Count</label>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\WholeNumber</backend_model>
                     <validate>validate-digits validate-greater-than-zero</validate>
                 </field>
                 <field id="category_list_enabled" translate="label" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
@@ -98,6 +133,7 @@
                 </field>
                 <field id="category_list_sort_order" translate="label" type="text" sortOrder="35" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Category List — Sort Order</label>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\WholeNumber</backend_model>
                     <validate>validate-digits</validate>
                 </field>
                 <field id="tag_cloud_enabled" translate="label" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
@@ -106,6 +142,7 @@
                 </field>
                 <field id="tag_cloud_sort_order" translate="label" type="text" sortOrder="45" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Tag Cloud — Sort Order</label>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\WholeNumber</backend_model>
                     <validate>validate-digits</validate>
                 </field>
                 <field id="archive_enabled" translate="label" type="select" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
@@ -114,14 +151,17 @@
                 </field>
                 <field id="archive_sort_order" translate="label" type="text" sortOrder="55" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Archive — Sort Order</label>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\WholeNumber</backend_model>
                     <validate>validate-digits</validate>
                 </field>
             </group>
 
             <group id="seo" translate="label" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>SEO</label>
-                <field id="og_default_type" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <field id="og_default_type" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>OpenGraph Default Type</label>
+                    <source_model>MageOS\Blog\Model\Config\Source\OgType</source_model>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\KnownOptions</backend_model>
                 </field>
                 <field id="json_ld_enabled" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Enable JSON-LD</label>
@@ -149,9 +189,12 @@
                     <field id="frequency" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                         <label>Frequency</label>
                         <source_model>Magento\Sitemap\Model\Config\Source\Frequency</source_model>
+                        <backend_model>MageOS\Blog\Model\Config\Backend\KnownOptions</backend_model>
                     </field>
                     <field id="priority" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                         <label>Priority</label>
+                        <validate>validate-number validate-number-range number-range-0-1</validate>
+                        <backend_model>Magento\Sitemap\Model\Config\Backend\Priority</backend_model>
                         <comment>0.0 – 1.0</comment>
                     </field>
                 </group>
@@ -164,9 +207,12 @@
                     <field id="frequency" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                         <label>Frequency</label>
                         <source_model>Magento\Sitemap\Model\Config\Source\Frequency</source_model>
+                        <backend_model>MageOS\Blog\Model\Config\Backend\KnownOptions</backend_model>
                     </field>
                     <field id="priority" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                         <label>Priority</label>
+                        <validate>validate-number validate-number-range number-range-0-1</validate>
+                        <backend_model>Magento\Sitemap\Model\Config\Backend\Priority</backend_model>
                         <comment>0.0 – 1.0</comment>
                     </field>
                 </group>
@@ -179,9 +225,48 @@
                     <field id="frequency" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                         <label>Frequency</label>
                         <source_model>Magento\Sitemap\Model\Config\Source\Frequency</source_model>
+                        <backend_model>MageOS\Blog\Model\Config\Backend\KnownOptions</backend_model>
                     </field>
                     <field id="priority" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                         <label>Priority</label>
+                        <validate>validate-number validate-number-range number-range-0-1</validate>
+                        <backend_model>Magento\Sitemap\Model\Config\Backend\Priority</backend_model>
+                        <comment>0.0 – 1.0</comment>
+                    </field>
+                </group>
+                <group id="author" translate="label" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Authors</label>
+                    <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                        <label>Include Authors</label>
+                        <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    </field>
+                    <field id="frequency" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                        <label>Frequency</label>
+                        <source_model>Magento\Sitemap\Model\Config\Source\Frequency</source_model>
+                        <backend_model>MageOS\Blog\Model\Config\Backend\KnownOptions</backend_model>
+                    </field>
+                    <field id="priority" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                        <label>Priority</label>
+                        <validate>validate-number validate-number-range number-range-0-1</validate>
+                        <backend_model>Magento\Sitemap\Model\Config\Backend\Priority</backend_model>
+                        <comment>0.0 – 1.0</comment>
+                    </field>
+                </group>
+                <group id="index" translate="label" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Blog Home</label>
+                    <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                        <label>Include Blog Home</label>
+                        <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    </field>
+                    <field id="frequency" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                        <label>Frequency</label>
+                        <source_model>Magento\Sitemap\Model\Config\Source\Frequency</source_model>
+                        <backend_model>MageOS\Blog\Model\Config\Backend\KnownOptions</backend_model>
+                    </field>
+                    <field id="priority" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                        <label>Priority</label>
+                        <validate>validate-number validate-number-range number-range-0-1</validate>
+                        <backend_model>Magento\Sitemap\Model\Config\Backend\Priority</backend_model>
                         <comment>0.0 – 1.0</comment>
                     </field>
                 </group>
@@ -192,6 +277,8 @@
                 <field id="networks" translate="label" type="multiselect" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Networks</label>
                     <source_model>MageOS\Blog\Model\Config\Source\SocialNetwork</source_model>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\KnownOptions</backend_model>
+                    <can_be_empty>1</can_be_empty>
                 </field>
             </group>
 
@@ -204,6 +291,7 @@
                 </field>
                 <field id="limit" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Maximum Posts</label>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\WholeNumber</backend_model>
                     <validate>validate-digits validate-greater-than-zero</validate>
                     <depends>
                         <field id="enabled">1</field>
@@ -225,6 +313,7 @@
                 </field>
                 <field id="limit" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Feed Item Limit</label>
+                    <backend_model>MageOS\Blog\Model\Config\Backend\WholeNumber</backend_model>
                     <validate>validate-digits validate-greater-than-zero</validate>
                 </field>
             </group>

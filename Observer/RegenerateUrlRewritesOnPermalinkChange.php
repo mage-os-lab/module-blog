@@ -33,6 +33,7 @@ class RegenerateUrlRewritesOnPermalinkChange implements ObserverInterface
             UrlRewriteRegenerator::TYPE_INDEX,
         ],
         Config::XML_PATH_PERMALINK_SEARCH => [UrlRewriteRegenerator::TYPE_INDEX],
+        Config::XML_PATH_PERMALINK_ARCHIVE => [UrlRewriteRegenerator::TYPE_INDEX],
         Config::XML_PATH_PERMALINK_CATEGORY => [UrlRewriteRegenerator::TYPE_CATEGORY],
         Config::XML_PATH_PERMALINK_TAG => [UrlRewriteRegenerator::TYPE_TAG],
         Config::XML_PATH_PERMALINK_AUTHOR => [UrlRewriteRegenerator::TYPE_AUTHOR],

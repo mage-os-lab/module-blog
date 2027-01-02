@@ -24,4 +24,10 @@
                 type="MageOS\Blog\Plugin\Repository\Author\AuthorContentPlugin"
                 sortOrder="10"/>
     </type>
+
+    <type name="Magento\Theme\Block\Html\Topmenu">
+        <plugin name="mageos_blog_add_to_main_menu"
+                type="MageOS\Blog\Plugin\Magento\Theme\Block\Html\Topmenu"
+                sortOrder="100"/>
+    </type>
 </config>

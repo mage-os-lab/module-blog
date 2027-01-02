@@ -45,6 +45,16 @@ class PostActions extends Column
                 'href' => $this->urlBuilder->getUrl('mageos_blog/post/edit', ['post_id' => $id]),
                 'label' => __('Edit'),
             ];
+            $item[$name]['duplicate'] = [
+                'href' => $this->urlBuilder->getUrl('mageos_blog/post/duplicate', ['post_id' => $id]),
+                'label' => __('Duplicate'),
+                // The grid only sends a POST request for an action that asks first.
+                'confirm' => [
+                    'title' => __('Duplicate "%1"', $item['title'] ?? ''),
+                    'message' => __('A copy is saved as a draft.'),
+                ],
+                'post' => true,
+            ];
             $item[$name]['delete'] = [
                 'href' => $this->urlBuilder->getUrl('mageos_blog/post/delete', ['post_id' => $id]),
                 'label' => __('Delete'),

@@ -17,6 +17,7 @@ use MageOS\Blog\Controller\Post\View as PostViewController;
 use MageOS\Blog\Model\Breadcrumb\PostCategoryPicker;
 use MageOS\Blog\Model\Breadcrumb\TrailBuilder;
 use MageOS\Blog\Model\Config;
+use MageOS\Blog\Model\Post\ArchiveMonths;
 use MageOS\Blog\Test\Unit\Model\Url\PermalinkFixture;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -30,6 +31,15 @@ final class BreadcrumbsTest extends TestCase
         $theme->expects(self::exactly(2))->method('addCrumb');
 
         $this->prepare($theme, 'blog_index_index', true, true);
+    }
+
+    #[Test]
+    public function a_month_of_the_archive_comes_after_the_archive_itself(): void
+    {
+        $theme = $this->createMock(ThemeBreadcrumbs::class);
+        $theme->expects(self::exactly(4))->method('addCrumb');
+
+        $this->prepare($theme, 'blog_archive_index', true, true, null, null, '2026-12');
     }
 
     #[Test]
@@ -163,13 +173,20 @@ final class BreadcrumbsTest extends TestCase
             static fn (string $key): mixed => $key === PostViewController::REGISTRY_KEY ? $registered : null
         );
 
+        $archiveMonths = $this->createStub(ArchiveMonths::class);
+        $archiveMonths->method('parse')->willReturnCallback(
+            static fn (mixed $month): ?string => $month === '2026-12' ? '2026-12' : null
+        );
+        $archiveMonths->method('getLabel')->willReturn('December 2026');
+
         $block = new Breadcrumbs(
             $context,
             $registry,
             $config,
             $storeManager,
             $this->trailBuilder(),
-            $picker ?? $this->createStub(PostCategoryPicker::class)
+            $picker ?? $this->createStub(PostCategoryPicker::class),
+            $archiveMonths
         );
         $block->setLayout($layout);
 
@@ -181,6 +198,6 @@ final class BreadcrumbsTest extends TestCase
         $urlBuilder = $this->createStub(\Magento\Framework\UrlInterface::class);
         $urlBuilder->method('getUrl')->willReturn('https://shop.test/');
 
-        return new TrailBuilder($urlBuilder, PermalinkFixture::create());
+        return new TrailBuilder($urlBuilder, PermalinkFixture::create(), $this->createStub(Config::class));
     }
 }

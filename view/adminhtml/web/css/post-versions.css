@@ -1,0 +1,24 @@
+.mageos-blog-store-switcher .mageos-blog-version-state {
+    color: #666;
+    display: block;
+    font-size: 1.1rem;
+    padding: 0 1rem .6rem 4rem;
+}
+
+.mageos-blog-store-switcher .mageos-blog-version-own {
+    color: #185b00;
+}
+
+.mageos-blog-versions section {
+    margin-top: 2.5rem;
+}
+
+.mageos-blog-versions .note {
+    color: #666;
+    margin-top: .8rem;
+}
+
+.mageos-blog-versions .admin__control-select {
+    margin-right: 1rem;
+    max-width: 60rem;
+}

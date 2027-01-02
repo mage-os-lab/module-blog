@@ -17,6 +17,8 @@ interface PostInterface extends ExtensibleDataInterface
     public const FEATURED_IMAGE_ALT = 'featured_image_alt';
     public const AUTHOR_ID = 'author_id';
     public const PUBLISH_DATE = 'publish_date';
+    public const UNPUBLISH_DATE = 'unpublish_date';
+    public const IS_FEATURED = 'is_featured';
     public const READING_TIME = 'reading_time';
     public const VIEWS_COUNT = 'views_count';
     public const STATUS = 'status';
@@ -32,6 +34,7 @@ interface PostInterface extends ExtensibleDataInterface
     public const CATEGORY_IDS = 'category_ids';
     public const TAG_IDS = 'tag_ids';
     public const RELATED_POST_IDS = 'related_post_ids';
+    public const TRANSLATION_IDS = 'translation_ids';
     public const RELATED_PRODUCT_IDS = 'related_product_ids';
 
     /** @return int|null */
@@ -114,6 +117,24 @@ interface PostInterface extends ExtensibleDataInterface
      * @return \MageOS\Blog\Api\Data\PostInterface
      */
     public function setPublishDate(?string $date): self;
+
+    /** @return string|null */
+    public function getUnpublishDate(): ?string;
+
+    /**
+     * @param string|null $date
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
+    public function setUnpublishDate(?string $date): self;
+
+    /** @return bool */
+    public function getIsFeatured(): bool;
+
+    /**
+     * @param bool $flag
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
+    public function setIsFeatured(bool $flag): self;
 
     /** @return int|null */
     public function getReadingTime(): ?int;
@@ -249,6 +270,19 @@ interface PostInterface extends ExtensibleDataInterface
      * @return \MageOS\Blog\Api\Data\PostInterface
      */
     public function setRelatedPostIds(array $ids): self;
+
+    /**
+     * Posts that are this article in another language.
+     *
+     * @return int[]
+     */
+    public function getTranslationIds(): array;
+
+    /**
+     * @param int[] $ids
+     * @return \MageOS\Blog\Api\Data\PostInterface
+     */
+    public function setTranslationIds(array $ids): self;
 
     /** @return int[] */
     public function getRelatedProductIds(): array;

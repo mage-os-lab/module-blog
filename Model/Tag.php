@@ -14,6 +14,9 @@ class Tag extends AbstractExtensibleModel implements TagInterface, IdentityInter
 {
     public const CACHE_TAG = 'mageos_blog_tag';
 
+    /** Carried by the sidebar, so a tag that is not listed yet can clear it. */
+    public const LIST_CACHE_TAG = 'mageos_blog_tag_list';
+
     protected $_eventPrefix = 'mageos_blog_tag';
     protected $_eventObject = 'tag';
 
@@ -24,7 +27,7 @@ class Tag extends AbstractExtensibleModel implements TagInterface, IdentityInter
 
     public function getIdentities(): array
     {
-        return [self::CACHE_TAG . '_' . $this->getId()];
+        return [self::CACHE_TAG . '_' . $this->getId(), self::LIST_CACHE_TAG];
     }
 
     public function getTagId(): ?int

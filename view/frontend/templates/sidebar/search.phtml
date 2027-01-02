@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \MageOS\Blog\Block\Sidebar\Widget $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+/** @var \MageOS\Blog\ViewModel\Sidebar\SearchBox $viewModel */
+$viewModel = $block->getData('view_model');
+?>
+<section class="mageos-blog-sidebar__widget">
+    <form class="mageos-blog-sidebar__search"
+          role="search"
+          method="get"
+          action="<?= $escaper->escapeUrl($viewModel->getActionUrl()); ?>">
+        <label class="mageos-blog-sidebar__title" for="mageos-blog-search">
+            <?= $escaper->escapeHtml(__('Search the blog')); ?>
+        </label>
+        <div class="mageos-blog-sidebar__search-row">
+            <input class="mageos-blog-sidebar__search-input"
+                   id="mageos-blog-search"
+                   type="search"
+                   name="q"
+                   required
+                   value="<?= $escaper->escapeHtmlAttr($viewModel->getQuery()); ?>"/>
+            <button class="mageos-blog-sidebar__search-button" type="submit">
+                <?= $escaper->escapeHtml(__('Search')); ?>
+            </button>
+        </div>
+    </form>
+</section>

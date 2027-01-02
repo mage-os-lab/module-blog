@@ -30,6 +30,8 @@ class PostMapper
             'featured_image_alt' => $post->getFeaturedImageAlt(),
             'author_id' => $post->getAuthorId(),
             'publish_date' => $post->getPublishDate(),
+            'unpublish_date' => $post->getUnpublishDate(),
+            'is_featured' => $post->getIsFeatured(),
             'reading_time' => $post->getReadingTime(),
             'status' => strtoupper(BlogPostStatus::from($post->getStatus())->name),
             'meta_title' => $post->getMetaTitle(),

@@ -1,0 +1,10 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<p class="mageos-blog-preview-notice" role="status">
+    <?= $escaper->escapeHtml(__('Preview: this link stops working one hour after it was made.')); ?>
+</p>

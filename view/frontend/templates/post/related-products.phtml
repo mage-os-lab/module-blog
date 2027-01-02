@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+/** @var \MageOS\Blog\Block\Post\RelatedProducts $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$products = $block->getProducts();
+if ($products === []) {
+    return;
+}
+?>
+<section class="mageos-blog mageos-blog-container mageos-blog-related-products">
+    <h2 class="mageos-blog-related__title"><?= $escaper->escapeHtml(__('Related products')); ?></h2>
+    <ul class="mageos-blog-related-products__grid">
+        <?php foreach ($products as $product): ?>
+            <li class="mageos-blog-related-products__item">
+                <a href="<?= $escaper->escapeUrl($block->getProductUrl($product)); ?>">
+                    <?= /** @noEscape */ $block->getImage($product, 'category_page_grid')->toHtml(); ?>
+                    <span class="mageos-blog-related-products__name"><?= $escaper->escapeHtml($product->getName()); ?></span>
+                </a>
+                <?= /** @noEscape */ $block->getProductPrice($product); ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</section>
